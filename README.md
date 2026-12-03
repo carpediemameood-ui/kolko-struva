@@ -38,9 +38,13 @@ powershell -ExecutionPolicy Bypass -File update.ps1
 
 Скриптът сваля последния архив на КЗП (около 20 MB), добавя нови вериги и градове (`discover.mjs`) и обновява цените (`web/data.js`, `prices-*`, `stores-*`, `products-*`), историята за 90 дни (`history-*`), цените с карта (`promos.js`) и проверката на промоциите (`deals.js`). Ако цените вече са за най-новия ден, сваля само промоциите. За конкретен ден: `update.ps1 2026-12-02`, а за повторна обработка: `-Force`. Всяко пускане се записва в `update.log`.
 
-В Windows Task Scheduler има задача **„Kalkulator koshnica - obnovyavane na cenite“**: всеки ден в **00:30**. КЗП качва архива за деня малко след полунощ. Ако компютърът е изключен, задачата се пуска при следващото включване. Ако верига не е подала данни за деня, калкулаторът ползва последните ѝ цени до 7 дни назад и го отбелязва.
+В Windows Task Scheduler има задача **„Kalkulator koshnica - obnovyavane na cenite“** (всеки ден в 00:30). От 03.12.2026 е **спряна**, защото обновяването става в облака. Ако верига не е подала данни за деня, калкулаторът ползва последните ѝ цени до 7 дни назад и го отбелязва.
 
-Спиране на автоматичното обновяване:
+Пускане отново или окончателно изтриване:
+
+```powershell
+Enable-ScheduledTask -TaskName 'Kalkulator koshnica - obnovyavane na cenite'
+```
 
 ```powershell
 Unregister-ScheduledTask -TaskName 'Kalkulator koshnica - obnovyavane na cenite' -Confirm:$false
