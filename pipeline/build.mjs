@@ -107,10 +107,25 @@ fs.writeFileSync(path.join(cacheDir, 'codes.json'), JSON.stringify({ date: dateA
 // оригиналните имена от КЗП (показват се в картата на продукта за прозрачност) – само където се различават от изписаното
 const chainNo = Object.fromEntries(CHAINS.map((c, i) => [c.id, i]));
 const simple = s => s.toLowerCase().replace(/[^a-zа-я0-9]+/g, '');
+// по един файл на верига (web/kzp/<номер>.js), за да се сваля само нужното за отворения продукт
 const raw = {};
-for (const [k, e] of Object.entries(codes)) if (e.dn && simple(e.dn) !== simple(e.n)) { const [ch, code] = k.split('|'); raw[chainNo[ch] + '|' + code] = e.n; }
-fs.writeFileSync(path.join(webDir, 'names-kzp.js'), 'window.RAWN = ' + JSON.stringify(raw) + ';\n');
-stats.cleanedNames = Object.keys(raw).length;
+for (const [k, e] of Object.entries(codes)) if (e.dn && simple(e.dn) !== simple(e.n)) { const [ch, code] = k.split('|'); (raw[chainNo[ch]] ??= {})[chainNo[ch] + '|' + code] = e.n; }
+const kzpDir = path.join(webDir, 'kzp');
+fs.rmSync(kzpDir, { recursive: true, force: true }); fs.mkdirSync(kzpDir, { recursive: true });
+for (const [ci, m] of Object.entries(raw)) fs.writeFileSync(path.join(kzpDir, ci + '.js'), 'window.RAWN=window.RAWN||{};Object.assign(window.RAWN,' + JSON.stringify(m) + ');\n');
+fs.rmSync(path.join(webDir, 'names-kzp.js'), { force: true });
+stats.cleanedNames = Object.values(raw).reduce((a, m) => a + Object.keys(m).length, 0);
+
+// за търсачките: robots.txt и карта на сайта (адресът се сменя чрез SITE_URL при собствен домейн)
+const SITE = (process.env.SITE_URL || 'https://carpediemameood-ui.github.io/kolko-struva/').replace(/\/?$/, '/');
+const lastmod = dateArg || new Date().toISOString().slice(0, 10);
+fs.writeFileSync(path.join(webDir, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}sitemap.xml\n`);
+fs.writeFileSync(path.join(webDir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>${SITE}</loc><lastmod>${lastmod}</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>${SITE}pravna-informatsiya.html</loc><lastmod>${lastmod}</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
+</urlset>
+`);
 
 console.log(JSON.stringify(stats, null, 1));
 const kb = f => Math.round(fs.statSync(path.join(webDir, f)).size / 1024);

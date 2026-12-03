@@ -2,6 +2,10 @@
 web/data.js
 web/deals.js
 web/names-kzp.js
+web/kzp/
+web/ph/
+web/robots.txt
+web/sitemap.xml
 web/promos.js
 web/prices-*.js
 web/stores-*.js

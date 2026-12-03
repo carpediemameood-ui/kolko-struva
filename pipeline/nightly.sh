@@ -57,6 +57,7 @@ cp -f ../web/promos.js "$WORK/promos.prev.js" 2>/dev/null || true
 if node promos.mjs > "$WORK/promos.log" 2>&1; then tail -1 "$WORK/promos.log"
 else log "Промоциите не са обновени, остават последните"; cp -f "$WORK/promos.prev.js" ../web/promos.js 2>/dev/null || true; fi
 node deals.mjs | tail -1 || log "Проверката на промоциите не мина"
+node product-history.mjs || log "Историята на продуктите не е обновена"
 
 # 4) чистене: записи по-стари от 100 дни
 limit=$(date -u -d "$found -100 day" +%F)

@@ -4,7 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Колко струва кошницата</title>
-<meta name="description" content="Сравнение на цената на кошница основни продукти по вериги – по данни на КЗП, преизчислени за кг, литър и брой.">
+<meta name="description" content="Сравни цената на кошницата си в 43 вериги и 32 града по официалните данни на КЗП. Проверка на промоциите, история на цените и най-евтиният магазин – обновява се всяка нощ.">
+<link rel="canonical" href="https://carpediemameood-ui.github.io/kolko-struva/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="bg_BG">
+<meta property="og:site_name" content="Колко струва кошницата">
+<meta property="og:title" content="Колко струва кошницата – сравни цените в 43 вериги">
+<meta property="og:description" content="Коя верига е най-евтина за твоята кошница, кои промоции са реални и как се менят цените – по официалните данни на КЗП, всяка нощ.">
+<meta property="og:url" content="https://carpediemameood-ui.github.io/kolko-struva/">
+<meta property="og:image" content="https://carpediemameood-ui.github.io/kolko-struva/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Колко струва кошницата – сравнение на цените във веригите по данни на КЗП">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Колко струва кошницата","url":"https://carpediemameood-ui.github.io/kolko-struva/","applicationCategory":"ShoppingApplication","operatingSystem":"Any","inLanguage":"bg","description":"Сравнение на цените на храни и стоки от първа необходимост в търговските вериги в България по отворените данни на КЗП.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <meta name="theme-color" content="#13694a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -59,7 +72,26 @@
   header .meta { margin-top: 10px; font-variant-numeric: tabular-nums; }
   main { max-width: 1240px; margin: 0 auto; padding-block: 16px 40px; padding-left: var(--gut-l); padding-right: var(--gut-r); display: grid; grid-template-columns: 360px 1fr; gap: 16px; }
   main > * { min-width: 0; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; }
+    main > section { order: 1; }   /* на телефон първо резултатът, после изборът на продукти */
+    main > aside { order: 2; }
+  }
+  .mbar { display: none; }
+  @media (max-width: 900px) {
+    .mbar:not([hidden]) { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0,0,0,.08); padding-block: 8px calc(8px + env(safe-area-inset-bottom, 0px)); padding-left: var(--gut-l); padding-right: var(--gut-r); }
+    .mbar small { display: block; color: var(--muted); font-size: 12px; }
+    .mbar b { font-family: var(--font-d); font-size: 18px; font-variant-numeric: tabular-nums; }
+    .mbar button { white-space: nowrap; }
+    body.has-mbar .foot { padding-bottom: 96px; }
+  }
+  .welcome { background: var(--accent-soft); border-color: transparent; }
+  .welcome h2 { font-size: 20px; }
+  .welcome p { margin: 0 0 12px; max-width: 60ch; }
+  .welcome label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .ph-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin: 4px 0; }
+  .ph-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .report { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--muted); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
   .card h2 { font-size: 17px; font-weight: 650; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; letter-spacing: -.005em; }
   .card h3 { font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
@@ -261,6 +293,15 @@
     </section>
   </aside>
   <section>
+    <div class="card welcome" id="welcome" hidden>
+      <h2>Колко струва твоята кошница?</h2>
+      <p id="wText">Сравни цената на едни и същи продукти във веригите по официалните данни на КЗП, обновявани всяка нощ.</p>
+      <div class="controls" style="margin:0">
+        <label for="wCity">Град <select id="wCity"></select></label>
+        <button class="primary" id="wGo">Покажи най-евтиното</button>
+        <button id="wOwn">Направи своя кошница</button>
+      </div>
+    </div>
     <div class="card">
       <div class="controls"><h2 style="margin:0"><span class="step">2</span>Коя верига е най-евтина</h2></div>
       <div class="kpis" id="kpis"></div>
@@ -315,6 +356,10 @@
   </div>
 </footer>
 <dialog id="dlg"><div id="dlgBody"></div><form method="dialog" style="text-align:right;margin-top:10px"><button>Затвори</button></form></dialog>
+<div class="mbar" id="mbar" hidden>
+  <div><small>Най-евтино за кошницата ти</small><b id="mbBest">–</b></div>
+  <button class="primary" id="mbEdit">Промени кошницата</button>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="data.js"></script>
@@ -621,6 +666,8 @@ function renderRank() {
   const rows = computeRows();
   const best = rows.find(r => !r.c.online && !r.c.note) || rows[0];
   const worst = rows.filter(r => !r.c.online && !r.c.note).slice(-1)[0];
+  $('#mbBest').textContent = best ? (best.missing.length ? '≈ ' : '') + eur(best.total) + ' · ' + best.c.name : '–';
+  $('#mbEdit').dataset.n = basketSize(); mbarLabel();
   let mix = 0;
   for (const t of types) { const v = D.chains.filter(c => !c.note).map(c => cellPrice(t.id, c.id)?.u).filter(x => x != null); if (v.length) mix += Math.min(...v) * state.sel[t.id]; }
   for (const { p, q } of its) { const v = D.chains.filter(c => !c.note).map(c => itemPrice(p, c.id)?.price).filter(x => x != null); if (v.length) mix += Math.min(...v) * q; }
@@ -835,9 +882,9 @@ async function openBrowse(tid, keep) {
 }
 async function openProduct(key) {
   await ensureProducts();
-  await load('names-kzp.js').catch(() => {});
-  const RAW = window.RAWN || {};
   const p = prodOf(key); if (!p) return;
+  await Promise.all([...new Set(p.mem.map(m => m[0]))].map(ci => load('kzp/' + ci + '.js').catch(() => {})));
+  const RAW = window.RAWN || {};
   track('product', { product: String(p.name).slice(0, 80), chains: p.n });
   const dlg = $('#dlg'); dlg.dataset.view = 'product';
   const on = inBasket(p);
@@ -854,10 +901,48 @@ async function openProduct(key) {
       <td>${eurU(perUnit(p, x.price))}</td><td>${m[4]}</td></tr>`).join('')}</table></div>
     ${rows.length > 1 ? `<div class="note">Разлика между най-евтината и най-скъпата верига: <b>${eur(rows[rows.length - 1].x.price - rows[0].x.price)}</b> (${Math.round((rows[rows.length - 1].x.price / rows[0].x.price - 1) * 100)}%).</div>` : ''}
     ${offers.length ? '<h3>Оферти от сайта на веригата</h3>' + offers.map(it => `<div class="note">${esc(CH[it.ch].name)}: ${it.cp != null ? `<b>${eur(it.cp)}</b> с ${esc(it.cn)}` : `<b>${eur(it.p)}</b>`}${it.m ? ' · вземи 2, плати 1' : ''} · ${it.from > TODAY ? 'от ' + ddmm(it.from) : 'до ' + ddmm(it.to)}</div>`).join('') : ''}
-    <div class="note">Продуктът е разпознат по марка, грамаж и вариант в имената, подадени от веригите. Под всяка верига е името на нейния артикул, изписано без съкращения, а курсивът е оригиналът от данните на КЗП. Цената е медианата по магазините на веригата в града.</div>`;
+    <h3>Цената за последните 90 дни</h3><div id="phc"><div class="empty">Зареждане на историята…</div></div><div class="note" id="phn"></div>
+    <div class="note">Продуктът е разпознат по марка, грамаж и вариант в имената, подадени от веригите. Под всяка верига е името на нейния артикул, изписано без съкращения, а курсивът е оригиналът от данните на КЗП. Цената е медианата по магазините на веригата в града.</div>
+    <a class="report" href="${reportUrl(p, rows)}" target="_blank" rel="noopener">Съобщи за грешка в този продукт</a>`;
   wireProdRows($('#dlgBody'));
   if (!dlg.open) dlg.showModal();
+  renderProductHistory(p);
 }
+
+// ---------- история на цената на продукта (90 дни, медиана по магазините на веригата в страната)
+const phShard = key => { let h = 5381; for (let i = 0; i < key.length; i++) h = ((h * 33) ^ key.charCodeAt(i)) >>> 0; return h % 128; };
+async function renderProductHistory(p) {
+  const keys = p.mem.map(m => m[0] + '|' + m[1]);
+  await Promise.all([...new Set(keys.map(phShard))].map(s => load('ph/' + s + '.js').catch(() => {})));
+  const box = $('#phc'); if (!box || $('#dlg').dataset.view !== 'product') return;
+  let dates = null, best = null; const series = {}, names = {}, colors = {}; const used = new Set();
+  p.mem.forEach(m => { const c = D.chains[m[0]]; if (COLOR[c.id]) used.add(COLOR[c.id]); });
+  const free = [1, 2, 3, 4, 5, 6, 7, 8].map(i => `var(--s${i})`).filter(v => !used.has(v));
+  p.mem.forEach(m => {
+    const key = m[0] + '|' + m[1]; const sh = window.PH?.[phShard(key)]; const rle = sh?.k[key]; if (!rle) return;
+    dates = sh.d; const arr = [];
+    for (let j = 0; j < rle.length; j += 2) for (let r = 0; r < rle[j + 1]; r++) arr.push(rle[j] > 0 ? rle[j] / 100 : null);
+    const c = D.chains[m[0]];
+    series[c.id] = arr; names[c.id] = c.name; colors[c.id] = COLOR[c.id] || free.shift() || 'var(--muted)';
+    arr.forEach((v, d) => { if (v != null && (!best || v < best.v)) best = { v, d, c: c.name }; });
+  });
+  if (!dates) { box.innerHTML = '<div class="empty">Няма история за този продукт.</div>'; return; }
+  box.innerHTML = `<div class="ph-legend">${Object.keys(series).map(k => `<span><i class="sw" style="background:${colors[k]}"></i>${esc(names[k])}</span>`).join('')}</div><div id="phchart"></div>`;
+  lineChart($('#phchart'), dates, series, { h: 200, color: k => colors[k], name: k => names[k], hidden: new Set(), label: 'Цената на продукта по вериги за 90 дни' });
+  $('#phn').innerHTML = (best ? `Най-ниската цена за периода: <b>${eur(best.v)}</b> в ${esc(best.c)} на ${ddmm(dates[best.d])}.${dates[best.d].slice(0, 4)}. ` : '') +
+    'Това е платимата цена (с промоцията, без карта), медиана по магазините на веригата в цялата страна, по данни на КЗП.';
+}
+function reportUrl(p, rows) {
+  const city = D.cities.find(z => z.code === state.city)?.name;
+  const body = `Продукт: ${p.name}\nГрад: ${city}\nДата на данните: ${D.date}\n\nВериги и цени на сайта:\n` +
+    rows.map(({ m, c, x }) => `- ${c.name} (код ${m[1]}): ${x.price.toFixed(2)} €`).join('\n') +
+    '\n\nКакво е грешно (цена, име, грамаж, друг продукт)?\n\n';
+  return 'https://github.com/carpediemameood-ui/kolko-struva/issues/new?title=' + encodeURIComponent('Грешка: ' + p.name) + '&body=' + encodeURIComponent(body);
+}
+
+// ---------- долна лента на телефона: „Промени кошницата“ води до избора, а оттам – обратно към резултата
+let pickerInView = false;
+function mbarLabel() { const b = $('#mbEdit'); b.textContent = pickerInView ? 'Виж резултата ↑' : `Промени кошницата (${b.dataset.n || 0})`; }
 
 // ---------- общо
 function render() {
@@ -952,6 +1037,7 @@ const GROUPS = [...new Set(D.types.map(t => t.group))];
 function setView(v, noScroll) {
   cat.view = v; if (!noScroll) track('view', { view: v });
   $('main').hidden = v !== 'basket'; $('#catalog').hidden = v !== 'catalog'; $('#deals').hidden = v !== 'deals';
+  $('#mbar').hidden = v !== 'basket'; document.body.classList.toggle('has-mbar', v === 'basket');
   document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   if (v === 'catalog') renderCatalog(); else if (v === 'deals') renderDeals(); else render();
   save(); if (!noScroll) window.scrollTo(0, 0);
@@ -1024,6 +1110,7 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.displa
 
 async function init() {
   const saved = readSaved();
+  let firstVisit = false; try { firstVisit = !saved && !location.hash.slice(1) && !localStorage.getItem('seen1'); } catch (e) {}
   if (!decodeState(location.hash.slice(1)) && saved) Object.assign(state, { city: saved.city || state.city, mode: saved.mode || 'typ', sel: saved.sel || state.sel, items: saved.items || {}, cards: { ...state.cards, ...(saved.cards || {}) }, stores: saved.stores || {} });
   const s = D.stats;
   $('#meta').textContent = `${D.chains.length} вериги · ${D.cities.length} града · ${D.types.length} вида продукти · обновява се всяка нощ`;
@@ -1062,11 +1149,33 @@ async function init() {
   renderPicker(); renderSettings();
   $('#catCity').value = state.city;
   await ensureCity(); render(); if (cat.view !== 'basket') setView(cat.view, true); save();
+  initMobileAndWelcome(firstVisit);
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderHistory, 200); });
   // инсталиране като приложение (когато страницата е отворена през http/https)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   let deferred; addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#install').hidden = false; });
   $('#install').onclick = async () => { track('install'); if (deferred) { deferred.prompt(); deferred = null; $('#install').hidden = true; } };
+}
+function initMobileAndWelcome(firstVisit) {
+  const aside = document.querySelector('main > aside'), results = document.querySelector('main > section');
+  $('#mbEdit').onclick = () => {
+    if (pickerInView) results.scrollIntoView({ behavior: 'smooth' });
+    else { aside.scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#q').focus({ preventScroll: true }), 400); }
+  };
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { pickerInView = es[0].isIntersecting; mbarLabel(); }, { threshold: 0.15 }).observe(aside);
+  $('#mbar').hidden = cat.view !== 'basket'; document.body.classList.toggle('has-mbar', cat.view === 'basket');
+  if (!firstVisit) return;
+  const w = $('#welcome'); w.hidden = false;
+  $('#wText').textContent = `Сравни цената на едни и същи продукти в ${D.chains.length} вериги и ${D.cities.length} града по официалните данни на КЗП, обновявани всяка нощ.`;
+  $('#wCity').innerHTML = D.cities.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join(''); $('#wCity').value = state.city;
+  const done = async own => {
+    try { localStorage.setItem('seen1', '1'); } catch (e) {}
+    w.hidden = true; const c = $('#wCity').value;
+    if (c !== state.city) { $('#city').value = c; await $('#city').onchange({ target: { value: c } }); }
+    track('welcome', { choice: own ? 'own' : 'preset' });
+    if (own) { state.sel = {}; state.items = {}; save(); renderPicker(); render(); aside.scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#q').focus({ preventScroll: true }), 400); }
+  };
+  $('#wGo').onclick = () => done(false); $('#wOwn').onclick = () => done(true);
 }
 let basketSent = false;
 addEventListener('visibilitychange', () => {
