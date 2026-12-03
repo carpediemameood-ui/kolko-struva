@@ -42,6 +42,7 @@
   .lead { color: var(--muted); margin: 0; max-width: 68ch; }
   .box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 14px 0; }
   .box.key { background: var(--warn-soft); border-color: transparent; }
+  .box button { font: inherit; font-size: 14px; margin-left: 6px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
   .meta { color: var(--muted); font-size: 14px; }
   code { font-size: 14px; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
   @media (max-width: 760px) {
@@ -150,13 +151,26 @@
 
     <h2 id="poveritelnost">Поверителност</h2>
     <ul>
-      <li>Сайтът не изисква регистрация и не събира лични данни. Не използва бисквитки, системи за проследяване, анализ на посещенията или реклами.</li>
+      <li>Сайтът не изисква регистрация, не използва бисквитки и не показва реклами.</li>
+      <li><b>Статистика на посещенията.</b> Използваме Umami Cloud (Umami Software, Inc.) с регион на данните ЕС (Европейски съюз), без бисквитки и без запис на вашето устройство. Събират се: посетената страница, сайтът, от който идвате, държава, вид устройство, браузър и език, както и действия в калкулатора: избран град, търсене на продукт, отворен продукт или раздел, брой продукти в кошницата, споделяне. IP адресът не се съхранява. От него и от данните за браузъра Umami изчислява анонимен идентификатор, който периодично се сменя, и по него не можем да разберем кой сте.</li>
+      <li>Целта е обобщена статистика колко хора ползват калкулатора и кои функции. Правното основание е законният ни интерес по чл. 6, пар. 1, буква „е“ от Общия регламент относно защитата на данните. Данните се пазят до 6 месеца.</li>
+      <li>Браузърите с включено „Do Not Track“ не се отчитат. Можете да изключите статистиката за този браузър с бутона по-долу.</li>
       <li>Избраните продукти, град и настройки се пазят само във вашия браузър (local storage) и не се изпращат към нас. Изтриват се, когато изчистите данните на сайта в браузъра.</li>
       <li>Бутонът „Сподели кошницата“ създава линк, в който са записани само избраните продукти и настройки.</li>
       <li>Сайтът се хоства от GitHub Pages (GitHub, Inc.). Хостингът записва технически данни за заявките, включително IP адрес, за сигурност и работа на услугата. За тях важи <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">декларацията за поверителност на GitHub</a>.</li>
-      <li>Шрифтовете и данните се зареждат от този сайт. Не се зареждат ресурси от трети страни.</li>
-      <li>Ако някога добавим анализ на посещенията или реклами, първо ще поискаме съгласието ви.</li>
+      <li>Освен скрипта за статистика, всички ресурси (шрифтове, данни) се зареждат от този сайт.</li>
+      <li>Ако добавим реклами или други услуги, които изискват съгласие, първо ще поискаме съгласието ви.</li>
     </ul>
+    <div class="box"><b>Статистика за този браузър:</b> <span id="stState">включена</span>. <button id="stToggle" type="button">Изключи статистиката</button></div>
+    <script>
+      (function () {
+        var k = 'umami.disabled', st = document.getElementById('stState'), b = document.getElementById('stToggle');
+        function off() { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }
+        function show() { st.textContent = off() ? 'изключена' : 'включена'; b.textContent = off() ? 'Включи статистиката' : 'Изключи статистиката'; }
+        b.onclick = function () { try { off() ? localStorage.removeItem(k) : localStorage.setItem(k, '1'); } catch (e) {} show(); };
+        show();
+      })();
+    </script>
 
     <h2 id="usloviya">Условия за ползване</h2>
     <ul>

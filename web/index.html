@@ -326,7 +326,7 @@ const PR = window.PROMOS || { items: [], sources: [] };
 const $ = s => document.querySelector(s);
 // ---------- статистика без бисквитки (Umami Cloud, ЕС): не се зарежда, докато UMAMI.id е празно,
 // на чужди адреси (напр. при проба на компютъра) и ако посетителят е отказал (localStorage „umami.disabled“ = 1)
-const UMAMI = { id: '', src: '', hosts: ['carpediemameood-ui.github.io'] };
+const UMAMI = { id: '5d9a961c-e4d5-4854-9e13-4fc53f5b8472', src: 'https://cloud.umami.is/script.js', hosts: ['carpediemameood-ui.github.io'] };
 const statsOff = () => { try { return localStorage.getItem('umami.disabled') === '1'; } catch (e) { return false; } };
 function statsInit() {
   if (!UMAMI.id || !UMAMI.src || statsOff() || !UMAMI.hosts.includes(location.hostname)) return;
