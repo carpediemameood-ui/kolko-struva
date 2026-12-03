@@ -16,6 +16,7 @@ permissions:
   contents: write           # запис на състоянието в клона „data“
   pages: write
   id-token: write
+  actions: write            # подновяване на разписанието (виж последната стъпка)
 
 concurrency:
   group: nightly
@@ -77,3 +78,9 @@ jobs:
 
       - id: deploy
         uses: actions/deploy-pages@v4
+
+      # GitHub спира разписанието на публично хранилище след 60 дни без промени в кода;
+      # повторното „включване“ всяка нощ нулира този срок
+      - name: Подновяване на разписанието
+        if: always()
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/nightly.yml/enable" && echo "Разписанието е активно"
