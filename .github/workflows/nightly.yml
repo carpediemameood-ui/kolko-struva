@@ -40,13 +40,21 @@ jobs:
 
       - name: Състояние от предишната нощ
         run: |
-          if git ls-remote --exit-code --heads origin data > /dev/null 2>&1; then
+          # код 2 = клонът го няма (първо пускане); всяка друга грешка спира задачата,
+          # за да не се запише празна история върху събраната
+          set +e; git ls-remote --exit-code --heads origin data > /dev/null; rc=$?; set -e
+          if [ $rc -eq 0 ]; then
             git clone -q --depth 1 --branch data "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" "$RUNNER_TEMP/state"
             cp -r "$RUNNER_TEMP/state/pipeline/." pipeline/
             cp -r "$RUNNER_TEMP/state/web/." web/ 2>/dev/null || true
-            echo "История: $(ls pipeline/history | wc -l) дни"
-          else
+            n=$(ls pipeline/history | wc -l)
+            echo "История: $n дни"
+            echo "RESTORED_DAYS=$n" >> "$GITHUB_ENV"
+          elif [ $rc -eq 2 ]; then
             echo "Няма клон data – историята ще се събере от архивите на КЗП"
+            echo "RESTORED_DAYS=0" >> "$GITHUB_ENV"
+          else
+            echo "::error::Клонът data не може да се прочете (код $rc)"; exit 1
           fi
 
       - name: Обновяване на цените
@@ -57,6 +65,9 @@ jobs:
         run: |
           set -e
           [ -d pipeline/history ] || exit 0
+          [ -n "${RESTORED_DAYS:-}" ] || { echo "Състоянието не е заредено – не се записва"; exit 0; }
+          n=$(ls pipeline/history | wc -l)
+          if [ "$n" -lt $(( RESTORED_DAYS - 5 )) ]; then echo "::error::Историята намаля от $RESTORED_DAYS на $n дни – не се записва"; exit 1; fi
           S="$RUNNER_TEMP/state-out"; rm -rf "$S"; mkdir -p "$S/pipeline/cache" "$S/web"
           cp -r pipeline/history "$S/pipeline/"
           cp -r pipeline/cache/pd "$S/pipeline/cache/"

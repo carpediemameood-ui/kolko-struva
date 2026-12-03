@@ -41,7 +41,7 @@ function qtyFor(k, text) {
 }
 
 async function kaufland() {
-  const r = await fetch('https://www.kaufland.bg/aktualni-predlozheniya/oferti.html', { headers: { 'user-agent': UA, accept: 'text/html' } });
+  const r = await fetch('https://www.kaufland.bg/aktualni-predlozheniya/oferti.html', { headers: { 'user-agent': UA, accept: 'text/html' }, signal: AbortSignal.timeout(90000) });
   if (!r.ok) throw new Error('kaufland.bg HTTP ' + r.status);
   const od = extractJson(await r.text(), '"offerData":');
   if (!od) throw new Error('kaufland.bg: не са намерени оферти');
@@ -117,7 +117,19 @@ function lidl() {
   sources.push({ ch: 'lidl', src: 'lidl.bg (снимка)', fetched: snap.fetched, offers: snap.items.length, matched });
 }
 
-try { await kaufland(); } catch (e) { console.error('Кауфланд:', e.message); }
-try { lidl(); } catch (e) { console.error('Лидл:', e.message); }
+// при неуспех на източник остават предишните му оферти, които още са валидни (с датата на последното сваляне)
+const promosFile = path.join(webDir, 'promos.js');
+let prev = null;
+try { prev = JSON.parse(fs.readFileSync(promosFile, 'utf8').replace(/^window\.PROMOS = /, '').replace(/;\s*$/, '')); } catch { /* няма предишни */ }
+const today = new Date().toISOString().slice(0, 10);
+function keepPrevious(ch, err) {
+  console.error(`${ch}: ${err.message}`);
+  if (!prev) return;
+  const old = prev.items.filter(it => it.ch === ch && !(it.to && it.to < today));
+  const src = prev.sources.find(s => s.ch === ch);
+  if (old.length && src) { items.push(...old); sources.push({ ...src, stale: true }); console.error(`${ch}: остават ${old.length} оферти от ${src.fetched.slice(0, 10)}`); }
+}
+try { await kaufland(); } catch (e) { keepPrevious('kaufland', e); }
+try { lidl(); } catch (e) { keepPrevious('lidl', e); }
 fs.writeFileSync(path.join(webDir, 'promos.js'), 'window.PROMOS = ' + JSON.stringify({ generated: new Date().toISOString(), sources, items }) + ';\n');
 console.log('Промоции:', sources.map(s => `${s.ch} ${s.matched}/${s.offers}`).join(', '), '→ web/promos.js');

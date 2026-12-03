@@ -33,7 +33,8 @@ for back in 0 1 2 3 4; do
 done
 if [ -z "$found" ]; then log "ГРЕШКА: няма архив на КЗП за последните 5 дни"; exit 1; fi
 log "Архив на КЗП: $found"
-node discover.mjs "$csv" | head -1
+node discover.mjs "$csv" > "$WORK/discover.log" 2>&1 || log "Регистърът на веригите не е обновен"
+head -1 "$WORK/discover.log"
 node build.mjs "$csv" "$found" > "$WORK/build.log" 2>&1 || { tail -20 "$WORK/build.log"; log "ГРЕШКА в build.mjs"; exit 1; }
 tail -c 300 "$WORK/build.log" | tail -1 | cut -c1-200
 rm -rf "$csv"
