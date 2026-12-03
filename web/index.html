@@ -324,6 +324,19 @@
 const D = window.DATA;
 const PR = window.PROMOS || { items: [], sources: [] };
 const $ = s => document.querySelector(s);
+// ---------- статистика без бисквитки (Umami Cloud, ЕС): не се зарежда, докато UMAMI.id е празно,
+// на чужди адреси (напр. при проба на компютъра) и ако посетителят е отказал (localStorage „umami.disabled“ = 1)
+const UMAMI = { id: '', src: '', hosts: ['carpediemameood-ui.github.io'] };
+const statsOff = () => { try { return localStorage.getItem('umami.disabled') === '1'; } catch (e) { return false; } };
+function statsInit() {
+  if (!UMAMI.id || !UMAMI.src || statsOff() || !UMAMI.hosts.includes(location.hostname)) return;
+  const s = document.createElement('script'); s.defer = true; s.src = UMAMI.src;
+  s.dataset.websiteId = UMAMI.id; s.dataset.doNotTrack = 'true'; s.dataset.excludeSearch = 'true'; s.dataset.excludeHash = 'true';
+  document.head.appendChild(s);
+}
+function track(name, data) { try { if (window.umami && !statsOff()) window.umami.track(name, data); } catch (e) { /* статистиката никога не спира страницата */ } }
+const basketSize = () => Object.keys(state.sel || {}).length + Object.keys(state.items || {}).length;
+let statT;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (v, d = 2) => v.toLocaleString('bg-BG', { minimumFractionDigits: d, maximumFractionDigits: d });
 const eur = v => v == null ? '–' : fmt(v) + ' €';
@@ -763,6 +776,7 @@ function renderPromos() {
 // ---------- клетка: артикули, история, магазини, оферти
 function openCell(tid, cid) {
   const t = T[tid], c = CH[cid], e = P()?.[tid]?.[cid]; const x = cellPrice(tid, cid);
+  track('cell', { type: t?.name, chain: c?.name });
   const city = D.cities.find(z => z.code === state.city).name;
   let html = `<h3 style="margin-top:0">${esc(t.name)} – ${esc(c.name)}, ${esc(city)}</h3>`;
   if (e) html += `<div class="note">Типична цена: <b>${eurU(e.typ)}/${t.unitLabel}</b> · най-ниска в един магазин: <b>${eurU(e.min)}/${t.unitLabel}</b> · магазини с продукта: ${e.st}${x && x.promo ? ` · <span class="tag pr">с карта ${eurU(x.u)}/${t.unitLabel}</span>` : ''}</div>`;
@@ -824,6 +838,7 @@ async function openProduct(key) {
   await load('names-kzp.js').catch(() => {});
   const RAW = window.RAWN || {};
   const p = prodOf(key); if (!p) return;
+  track('product', { product: String(p.name).slice(0, 80), chains: p.n });
   const dlg = $('#dlg'); dlg.dataset.view = 'product';
   const on = inBasket(p);
   const rows = p.mem.map(m => ({ m, c: D.chains[m[0]], x: itemPrice(p, D.chains[m[0]].id) })).sort((a, b) => a.x.price - b.x.price);
@@ -935,7 +950,7 @@ async function renderDeals() {
 // ---------- каталог: всички продукти по групи, видове и марки
 const GROUPS = [...new Set(D.types.map(t => t.group))];
 function setView(v, noScroll) {
-  cat.view = v;
+  cat.view = v; if (!noScroll) track('view', { view: v });
   $('main').hidden = v !== 'basket'; $('#catalog').hidden = v !== 'catalog'; $('#deals').hidden = v !== 'deals';
   document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   if (v === 'catalog') renderCatalog(); else if (v === 'deals') renderDeals(); else render();
@@ -1016,10 +1031,11 @@ async function init() {
   if (D.date && (Date.now() - new Date(D.date + 'T12:00:00')) / 864e5 > 3) { fr.classList.add('old'); fr.title = 'Данните са на повече от 3 дни'; }
   $('#city').innerHTML = D.cities.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
   $('#city').value = state.city;
-  $('#city').onchange = async e => { state.city = e.target.value; $('#catCity').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); render(); renderSearch(); };
+  $('#city').onchange = async e => { state.city = e.target.value; track('city', { city: D.cities.find(c => c.code === state.city)?.name }); $('#catCity').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); render(); renderSearch(); };
   $('#preset').onclick = () => { state.sel = { ...PRESET }; save(); renderPicker(); render(); };
   $('#clear').onclick = () => { state.sel = {}; save(); renderPicker(); render(); };
-  $('#q').oninput = () => { renderPicker(); clearTimeout(searchT); searchT = setTimeout(renderSearch, 150); };
+  $('#q').oninput = () => { renderPicker(); clearTimeout(searchT); searchT = setTimeout(renderSearch, 150);
+    clearTimeout(statT); statT = setTimeout(() => { const q = $('#q').value.trim().toLowerCase(); if (q.length >= 3) track('search', { q: q.slice(0, 40) }); }, 2000); };
   $('#q').onfocus = () => { ensureProducts().catch(() => {}); };
   $('#storeQ').oninput = renderStores;
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
@@ -1027,9 +1043,9 @@ async function init() {
   $('#catCity').innerHTML = D.cities.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
   $('#catCity').onchange = async e => { state.city = e.target.value; $('#city').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); renderCatalog(); };
   let catT; $('#catQ').oninput = () => { clearTimeout(catT); catT = setTimeout(() => { cat.q = $('#catQ').value; cat.n = 60; cat.brand = ''; renderCatalog(); }, 200); };
-  document.querySelectorAll('.seg button').forEach(b => b.onclick = async () => { state.mode = b.dataset.mode; save(); if (state.mode === 'mine') await load(`stores-${state.city}.js`).catch(() => {}); renderSettings(); render(); });
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = async () => { state.mode = b.dataset.mode; save(); track('mode', { mode: state.mode }); if (state.mode === 'mine') await load(`stores-${state.city}.js`).catch(() => {}); renderSettings(); render(); });
   $('#share').onclick = async () => {
-    save(); const url = location.href;
+    save(); const url = location.href; track('share', { products: basketSize() });
     if (navigator.share && /^https?:/.test(location.protocol)) { try { await navigator.share({ title: 'Моята кошница', url }); return; } catch (e) {} }
     try { await navigator.clipboard.writeText(url); toast('Линкът към кошницата е копиран'); }
     catch (e) { toast('Копирайте линка от адресната лента: ' + url.slice(0, 60) + (url.length > 60 ? '…' : '')); }
@@ -1050,8 +1066,13 @@ async function init() {
   // инсталиране като приложение (когато страницата е отворена през http/https)
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
   let deferred; addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#install').hidden = false; });
-  $('#install').onclick = async () => { if (deferred) { deferred.prompt(); deferred = null; $('#install').hidden = true; } };
+  $('#install').onclick = async () => { track('install'); if (deferred) { deferred.prompt(); deferred = null; $('#install').hidden = true; } };
 }
+let basketSent = false;
+addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && !basketSent && basketSize()) { basketSent = true; track('basket', { products: basketSize(), city: D.cities.find(c => c.code === state.city)?.name, mode: state.mode }); }
+});
+statsInit();
 init();
 </script>
 </body>
