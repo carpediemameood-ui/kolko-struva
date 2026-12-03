@@ -9,9 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Onest:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="fonts/fonts.css">
 <style>
   /* Оформление: тесен контролен панел вляво, резултатите вдясно като касова бележка; жълт етикет от рафта само за най-евтината кошница */
   :root {
@@ -202,6 +200,7 @@
   .foot > div { border-top: 1px solid var(--line); padding-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px 32px; }
   .foot p { margin: 0; max-width: 70ch; }
   .foot a { color: var(--accent); }
+  .foot .legal-links { grid-column: 1 / -1; }
   #catalog:not([hidden]) ~ .foot { padding-bottom: 96px; }
   .raw { font-style: italic; }
   .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; display: none; z-index: 5; }
@@ -227,7 +226,7 @@
 <nav class="tabs" role="tablist" aria-label="Изглед">
   <button data-view="basket" class="on" role="tab" aria-selected="true">Кошница</button>
   <button data-view="catalog" role="tab" aria-selected="false">Каталог на продуктите</button>
-  <button data-view="deals" role="tab" aria-selected="false">Истински промоции</button>
+  <button data-view="deals" role="tab" aria-selected="false">Проверка на промоциите</button>
 </nav>
 <main>
   <aside>
@@ -304,14 +303,15 @@
 </section>
 <section id="deals" hidden>
   <div class="card">
-    <h2>Истински и фалшиви промоции</h2>
+    <h2>Проверка на промоциите по данните на КЗП</h2>
     <div id="dealsBody"></div>
   </div>
 </section>
 <footer class="foot">
   <div>
-    <p><b>Източник на цените:</b> Комисия за защита на потребителите, отворени данни на <a href="https://kolkostruva.bg/opendata" target="_blank" rel="noopener">kolkostruva.bg</a>. Веригите подават цените всеки ден, а калкулаторът ги обработва всяка нощ.</p>
-    <p>Цените са информативни, проверявайте ги в магазина. Цените с карта и „2 за 1“ са от сайтовете на Кауфланд и Лидл. Независим проект, който не е свързан с КЗП или с търговските вериги.</p>
+    <p><b>Източник на цените:</b> цените, които търговските вериги подават всеки ден към Комисията за защита на потребителите по чл. 55б от Закона за въвеждане на еврото, публикувани като отворени данни на <a href="https://kolkostruva.bg/opendata" target="_blank" rel="noopener">kolkostruva.bg</a>. Цените с карта и „2 за 1“ са от сайтовете на Кауфланд и Лидл.</p>
+    <p><b>Информацията е за ориентация. Валидна е цената, обявена в магазина.</b> Независим проект, който не е свързан с КЗП или с търговските вериги.</p>
+    <p class="legal-links"><a href="pravna-informatsiya.html#iztochnici">Източници</a> · <a href="pravna-informatsiya.html#metodologiya">Методика</a> · <a href="pravna-informatsiya.html#otgovornost">Отказ от отговорност</a> · <a href="pravna-informatsiya.html#poveritelnost">Поверителност</a> · <a href="pravna-informatsiya.html#usloviya">Условия</a> · <a href="pravna-informatsiya.html#korektsii">Сигнал за грешка</a></p>
   </div>
 </footer>
 <dialog id="dlg"><div id="dlgBody"></div><form method="dialog" style="text-align:right;margin-top:10px"><button>Затвори</button></form></dialog>
@@ -885,18 +885,18 @@ function renderPairs(rows) {
       <div class="note">Всеки продукт е в по-евтиния от двата магазина. Сравняват се 14-те най-евтини вериги в града, без онлайн магазини и Метро.</div></details></div>`;
 }
 
-// ---------- промоции: истински, раздути и фалшиви отстъпки
+// ---------- проверка на промоциите: намалението спрямо най-ниската цена през 30-те дни преди това
 const dl = { v: 'real', group: '', chain: '', q: '', n: 60 };
-const VERDICT = { real: 'Истински', inflated: 'Раздути', fake: 'Фалшиви', new: 'Без история' };
+const VERDICT = { real: 'Реално намаление', inflated: 'По-малко от обявеното', fake: 'Без реално намаление', new: 'Без достатъчно история' };
 function dealRow(i) {
   const ch = D.chains[i.c]; const t = D.types[i.t] || D.types[0];
   const size = i.pk ? 'за кг' : qfmt(i.q) + ' ' + t.unitLabel;
   const unit = i.pk ? i.eff : i.eff / i.q;
   const key = ch.id + ':' + i.code; const p = prodOf(key); const on = p && inBasket(p);
   let vd = '';
-  if (i.v === 'real') vd = `<span class="vd ok">истинска −${i.re}%</span>${i.low ? ' <span class="vd ok">най-ниска цена за периода</span>' : ''}`;
-  else if (i.v === 'inflated') vd = `<span class="vd warn">обявено −${i.cl}%, реално −${Math.max(0, i.re)}%</span>`;
-  else if (i.v === 'fake') vd = `<span class="vd bad">фалшива: обявено −${i.cl}%, реално ${i.re > 0 ? '−' + i.re : '+' + (-i.re)}%</span>`;
+  if (i.v === 'real') vd = `<span class="vd ok">реално −${i.re}% спрямо 30-те дни преди това</span>${i.low ? ' <span class="vd ok">най-ниска цена за периода</span>' : ''}`;
+  else if (i.v === 'inflated') vd = `<span class="vd warn">обявено −${i.cl}%, спрямо 30-те дни преди това −${Math.max(0, i.re)}%</span>`;
+  else if (i.v === 'fake') vd = `<span class="vd bad">обявено −${i.cl}%, спрямо 30-те дни преди това ${i.re > 0 ? '−' + i.re : i.re < 0 ? '+' + (-i.re) : '0'}%</span>`;
   else vd = `<span class="vd">обявено −${i.cl}% · няма достатъчно история</span>`;
   if (i.long) vd += ' <span class="vd warn" title="Цената е намалена от над 30 дни – на практика това е новата редовна цена">трае над 30 дни</span>';
   const why = i.ref != null ? `най-ниската цена през 30-те дни преди промоцията: ${eur(i.ref)}` : '';
@@ -914,14 +914,14 @@ async function renderDeals() {
   const chainsIn = [...new Set(DL.items.map(i => i.c))].map(i => D.chains[i]).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'bg'));
   let list = DL.items.filter(i => i.v === dl.v && (!dl.group || D.types[i.t]?.group === dl.group) && (!dl.chain || D.chains[i.c]?.id === dl.chain) && (!q || (i.n + ' ' + D.chains[i.c].name).toLowerCase().includes(q) || tl((i.n).toLowerCase()).includes(tl(q))));
   const total = c.real + c.inflated + c.fake + c.new;
-  box.innerHTML = `<p class="note" style="margin-top:0">Проверени са <b>${total.toLocaleString('bg-BG')}</b> промоции към ${ddmm(DL.date)}.${DL.date.slice(0, 4)} (история ${DL.days} дни). Отстъпката се мери спрямо <b>най-ниската цена през 30-те дни преди промоцията</b>, както изисква правото на ЕС, а не спрямо „старата цена“ на етикета.</p>
+  box.innerHTML = `<p class="note" style="margin-top:0">Проверени са <b>${total.toLocaleString('bg-BG')}</b> промоции към ${ddmm(DL.date)}.${DL.date.slice(0, 4)} (история ${DL.days} дни). Отстъпката се мери спрямо <b>най-ниската цена през 30-те дни преди промоцията</b> (правилото на ЕС за обявяване на намаления), а не спрямо „старата цена“ на етикета. Използват се цените, които веригите сами подават към КЗП. Това е автоматично изчисление, а не установено нарушение. <a href="pravna-informatsiya.html#promotsii">Как се проверява</a></p>
     <div class="chips" role="group" aria-label="Вид промоция">${Object.entries(VERDICT).map(([v, n]) => `<button class="chip ${dl.v === v ? 'on' : ''}" data-dv="${v}">${n} <small>${(c[v] || 0).toLocaleString('bg-BG')}</small></button>`).join('')}</div>
     <div class="controls">
       <select id="dGroup" aria-label="Група"><option value="">Всички групи</option>${GROUPS.map(g => `<option ${dl.group === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
       <select id="dChain" aria-label="Верига"><option value="">Всички вериги</option>${chainsIn.map(ch => `<option value="${ch.id}" ${dl.chain === ch.id ? 'selected' : ''}>${esc(ch.name)}</option>`).join('')}</select>
       <input id="dQ" type="search" placeholder="Търси продукт" value="${esc(dl.q)}" aria-label="Търси продукт" style="flex:1 1 180px">
     </div>
-    <div class="note">${{ real: 'Подредени по реалната отстъпка.', inflated: 'Обявената отстъпка е поне с 10 пункта по-голяма от реалната. Често „старата“ цена е вдигната малко преди промоцията.', fake: 'Реалната отстъпка е 2% или по-малко: същата или по-ниска цена е имало през последния месец.', new: 'Продуктът е нов или няма данни за 30-те дни преди промоцията, затова не може да се провери.' }[dl.v]} Цените са медианата по магазините на веригата в страната.</div>
+    <div class="note">${{ real: 'Подредени по намалението спрямо 30-те дни преди промоцията.', inflated: 'Обявената отстъпка е поне с 10 пункта по-голяма от изчислената спрямо 30-те дни преди промоцията. Често „старата“ цена е по-висока от цената през последния месец.', fake: 'Цената е с по-малко от 5% под най-ниската през 30-те дни преди промоцията. Обикновено през този период е имало същата или по-ниска цена.', new: 'Продуктът е нов или няма данни за 30-те дни преди промоцията, затова не може да се провери.' }[dl.v]} Цените са медианата по магазините на веригата в страната.</div>
     <div class="cat-grid" style="margin-top:8px">${list.slice(0, dl.n).map(dealRow).join('') || '<div class="empty">Няма такива промоции.</div>'}</div>
     ${list.length > dl.n ? `<button id="dMore" style="margin-top:10px">Покажи още (остават ${list.length - dl.n})</button>` : ''}`;
   box.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { dl.v = b.dataset.dv; dl.n = 60; renderDeals(); });
@@ -1038,7 +1038,7 @@ async function init() {
     <p><b>Типична цена</b> = медиана по магазините на веригата в града на най-евтиния подходящ артикул. <b>Най-ниска</b> = най-евтиният отделен магазин. <b>Моите магазини</b> = цените в избраните от вас магазини.</p>
     <p><b>Почистване:</b> махат се счупени и повторени редове, нулеви цени, „промоции“ над редовната цена, опаковки за едро и цени, рязко различни от останалите. Двусмислено „опаковка или кг“ се решава автоматично.</p>
     <p><b>Карти и „2 за 1“:</b> КЗП не съдържа цените с клиентска карта. Те са взети от сайтовете на Кауфланд и Лидл и се включват само ако отметнете, че имате картата.</p>
-    <p><b>Грамажи на Лидл:</b> Лидл подава повечето имена без грамаж. Част са попълнени ръчно (от lidl.bg и от същата марка в другите вериги), останалите са с „≈“.</p>`;
+    <p><b>Грамажи на Лидл:</b> Лидл подава повечето имена без грамаж. Част са попълнени ръчно (от lidl.bg и от същата марка в другите вериги), останалите са с „≈“.</p><p><a href="pravna-informatsiya.html">Пълна методика, източници и условия</a></p>`;
   $('#quality').innerHTML = `Прочетени редове: ${s.rowsRead.toLocaleString('bg-BG')} · съпоставени с каталога: ${s.matched.toLocaleString('bg-BG')}<br>
     Пропуснати: счупени ${s.malformed}, повторения ${s.duplicates}, нулева цена ${s.zeroPrice}, промо ≥ редовна ${s.badPromo}, опаковки за едро ${s.bulkSkipped}<br>
     Филтрирани като вероятни грешки: ${s.outliersType} + ${s.outliersStore}<br>
