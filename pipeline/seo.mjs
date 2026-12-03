@@ -39,12 +39,15 @@ const BG = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з:
 const slugify = s => String(s).toLowerCase().replace(/[а-я]/g, c => BG[c] ?? c).replace(/%/g, '-pr').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
 const uniq = new Map(); const slugOnce = (ns, s) => { let b = slugify(s) || 'x', k = b, i = 2; while (uniq.has(ns + k)) k = b + '-' + i++; uniq.set(ns + k, 1); return k; };
 const chainName = id => D.chains.find(c => c.id === id)?.name || id;
-const isShop = c => !c.online && !c.note;
+const isShop = c => !c.online && !c.note;   // Метро (само с клиентска карта) и онлайн магазините не влизат в „най-евтино“
+const shopM = mem => { const s = mem.filter(m => isShop(D.chains[m[0]])); return s.length ? s : mem; };
+const offLabel = c => isShop(c) ? '' : `<span class="u">${c.note ? esc(c.note) : 'онлайн, без доставката'}</span>`;
+const OFF_NAMES = D.chains.filter(c => c.note).map(c => c.name).join(', ');
 const typeIdx = Object.fromEntries(D.types.map((t, i) => [t.id, i]));
 const calcLink = (root, segs) => root + '#' + ['c' + segs.city, ...(segs.t || []).map(([id, q]) => 't' + typeIdx[id].toString(36).padStart(2, '0') + Math.round(q * 1000).toString(36)), ...(segs.q || []).map(([ci, code, q]) => 'q' + ci.toString(36).padStart(2, '0') + code.length.toString(36) + code + Math.round(q * 1000).toString(36))].join('-');
 
 // ---------- шаблон
-const CSS_VER = 1;
+const CSS_VER = 2;
 function render({ file, title, desc, h1, lead, crumbs = [], body, jsonld = [] }) {
   const depth = file.split('/').length - 1; const root = '../'.repeat(depth);
   const url = SITE + file.replace(/index\.html$/, '');
@@ -137,14 +140,14 @@ const sizeTxt = (q, pk, t) => pk ? 'за кг' : (t.unit === 'kg' ? (q < 1 ? Mat
 const natTypeMedian = (id, i) => median(D.cities.flatMap(c => Object.values(W.HIST[c.code].s[id] || {}).map(a => a[i])));
 const NDAYS = W.HIST[SOF].dates.length;
 for (const t of D.types) {
-  const chains = D.chains.filter(c => BIG.some(code => W.PRICES[code][t.id]?.[c.id]));
+  const chains = D.chains.filter(c => BIG.some(code => W.PRICES[code][t.id]?.[c.id])).sort((a, b) => isShop(b) - isShop(a));
   if (!chains.length) continue;
-  const mins = Object.fromEntries(BIG.map(code => [code, Math.min(...chains.map(c => W.PRICES[code][t.id]?.[c.id]?.typ ?? Infinity))]));
-  const rows = chains.map(c => `<tr><th scope="row">${esc(c.name)}</th>${BIG.map(code => { const e = W.PRICES[code][t.id]?.[c.id]; return e ? `<td class="${e.typ === mins[code] ? 'min' : ''}">${eur(e.typ)}${e.as ? ' ≈' : ''}</td>` : '<td class="na">–</td>'; }).join('')}</tr>`);
+  const mins = Object.fromEntries(BIG.map(code => [code, Math.min(...chains.filter(isShop).map(c => W.PRICES[code][t.id]?.[c.id]?.typ ?? Infinity))]));
+  const rows = chains.map(c => `<tr><th scope="row">${esc(c.name)}${offLabel(c)}</th>${BIG.map(code => { const e = W.PRICES[code][t.id]?.[c.id]; return e ? `<td class="${e.typ === mins[code] ? 'min' : ''}">${eur(e.typ)}${e.as ? ' ≈' : ''}</td>` : '<td class="na">–</td>'; }).join('')}</tr>`);
   const summary = BIG.map(code => { const P = W.PRICES[code][t.id] || {}; const best = Object.entries(P).filter(([cid]) => isShop(D.chains.find(c => c.id === cid) || {})).sort((a, b) => a[1].typ - b[1].typ)[0]; if (!best) return ''; const m = median(Object.values(P).map(e => e.typ)); return `<li>В <b>${esc(D.cities.find(c => c.code === code).name)}</b> най-евтино е в <b>${esc(chainName(best[0]))}</b> – ${eur(best[1].typ)} за ${t.unitLabel}${m ? `, с ${Math.round((1 - best[1].typ / m) * 100)}% под средната цена във веригите` : ''}.</li>`; }).join('');
   const now = natTypeMedian(t.id, NDAYS - 1), m30 = natTypeMedian(t.id, Math.max(0, NDAYS - 31));
   const trend = now && m30 ? `<p>Средната цена в страната за 30 дни: <b>${pct((now / m30 - 1) * 100)}</b> (от ${eur(m30)} на ${eur(now)} за ${t.unitLabel}).</p>` : '';
-  const items = PS.p.map((p, i) => ({ p, i })).filter(({ p }) => p[0].includes(typeIdx[t.id])).map(({ p, i }) => ({ p, i, best: Math.min(...p[5].map(m => m[2])) })).map(x => ({ ...x, unit: x.p[3] ? x.best : x.best / x.p[2] })).sort((a, b) => a.unit - b.unit).slice(0, 20);
+  const items = PS.p.map((p, i) => ({ p, i })).filter(({ p }) => p[0].includes(typeIdx[t.id])).map(({ p, i }) => ({ p, i, best: Math.min(...shopM(p[5]).map(m => m[2])) })).map(x => ({ ...x, unit: x.p[3] ? x.best : x.best / x.p[2] })).sort((a, b) => a.unit - b.unit).slice(0, 20);
   const prodRows = items.map(({ p, i, best, unit }) => `<tr><th scope="row">${prodPages.has(i) ? `<a href="../produkti/${prodPages.get(i)}.html">${esc(p[1])}</a>` : esc(p[1])}</th><td>${eur(best)}</td><td>${eur(unit)}/${t.unitLabel}</td><td>${p[5].length}</td></tr>`);
   render({
     file: `ceni/${typeSlug[t.id]}.html`,
@@ -154,7 +157,7 @@ for (const t of D.types) {
     crumbs: [{ name: 'Цени по продукти', path: 'ceni/' }, { name: t.name, path: `ceni/${typeSlug[t.id]}.html` }],
     body: `<ul class="facts">${summary}</ul>${trend}
   <h2>Цена за ${t.unitLabel} по вериги и градове</h2>${table(['Верига', ...BIG.map(code => esc(D.cities.find(c => c.code === code).name))], rows, 'grid')}
-  <p class="note">„≈“ – грамажът не е посочен в данните и е предположен. Зелено – най-ниската цена в града.</p>
+  <p class="note">„≈“ – грамажът не е посочен в данните и е предположен. Зелено – най-ниската цена в града${OFF_NAMES ? ` (без ${esc(OFF_NAMES)}, където се пазарува с клиентска карта, и без онлайн магазините)` : ''}.</p>
   ${prodRows.length ? `<h2>Най-евтините конкретни продукти в София</h2>${table(['Продукт', 'Най-ниска цена', `За ${t.unitLabel}`, 'Вериги'], prodRows)}` : ''}
   <p><a class="btn" href="${calcLink('../', { city: SOF, t: [[t.id, t.basket || 1]] })}">Сравни в калкулатора за твоя град</a></p>`,
   });
@@ -234,24 +237,24 @@ const phShard = key => { let h = 5381; for (let i = 0; i < key.length; i++) h = 
 const hist = key => { const sh = W.PH?.[phShard(key)]; const rle = sh?.k[key]; if (!rle) return null; const a = []; for (let j = 0; j < rle.length; j += 2) for (let r = 0; r < rle[j + 1]; r++) a.push(rle[j] > 0 ? rle[j] / 100 : null); return { d: sh.d, a }; };
 for (const [i, slug] of prodPages) {
   const p = PS.p[i]; const t = D.types[p[0][0]]; const brand = p[4] >= 0 ? PS.b[p[4]] : null;
-  const mem = [...p[5]].sort((a, b) => a[2] - b[2]); const lo = mem[0][2], hi = mem[mem.length - 1][2];
+  const mem = [...p[5]].sort((a, b) => isShop(D.chains[b[0]]) - isShop(D.chains[a[0]]) || a[2] - b[2]); const sm = shopM(mem); const lo = sm[0][2], hi = sm[sm.length - 1][2];   // Метро и онлайн – най-отдолу
   let best = null;
-  const rows = mem.map(m => { const c = D.chains[m[0]]; const h = hist(m[0] + '|' + m[1]); let mn = null; if (h) h.a.forEach((v, d) => { if (v != null && (!mn || v < mn.v)) mn = { v, d: h.d[d] }; if (v != null && (!best || v < best.v)) best = { v, d: h.d[d], c: c.name }; });
+  const rows = mem.map(m => { const c = D.chains[m[0]]; const h = hist(m[0] + '|' + m[1]); let mn = null; if (h) h.a.forEach((v, d) => { if (v != null && (!mn || v < mn.v)) mn = { v, d: h.d[d] }; if (v != null && sm.includes(m) && (!best || v < best.v)) best = { v, d: h.d[d], c: c.name }; });
     const unit = p[3] ? m[2] : m[2] / p[2];
-    return `<tr${m === mem[0] ? ' class="best"' : ''}><th scope="row">${esc(c.name)}${m[7] ? `<span class="u">${esc(m[7])}</span>` : ''}</th><td>${eur(m[2])}${m[5] ? ' <span class="tag-s">промо</span>' : ''}${m[6] ? ' ≈' : ''}${m[3] > m[2] + 0.004 ? `<span class="u">редовна ${eur(m[3])}</span>` : ''}</td><td>${eur(unit)}/${t.unitLabel}</td><td>${mn ? eur(mn.v) + `<span class="u">на ${dmy(mn.d)}</span>` : '–'}</td><td>${m[4]}</td></tr>`; });
+    return `<tr${m === sm[0] ? ' class="best"' : ''}><th scope="row">${esc(c.name)}${isShop(c) ? '' : ` <span class="tag-s">${c.note ? 'с карта' : 'онлайн'}</span>`}${m[7] ? `<span class="u">${esc(m[7])}</span>` : ''}</th><td>${eur(m[2])}${m[5] ? ' <span class="tag-s">промо</span>' : ''}${m[6] ? ' ≈' : ''}${m[3] > m[2] + 0.004 ? `<span class="u">редовна ${eur(m[3])}</span>` : ''}</td><td>${eur(unit)}/${t.unitLabel}</td><td>${mn ? eur(mn.v) + `<span class="u">на ${dmy(mn.d)}</span>` : '–'}</td><td>${m[4]}</td></tr>`; });
   const add = mem.filter(m => /^[A-Za-z0-9]{1,35}$/.test(m[1]))[0];
-  const offers = { '@type': 'AggregateOffer', priceCurrency: 'EUR', lowPrice: lo.toFixed(2), highPrice: hi.toFixed(2), offerCount: mem.length };
+  const offers = { '@type': 'AggregateOffer', priceCurrency: 'EUR', lowPrice: Math.min(...mem.map(m => m[2])).toFixed(2), highPrice: Math.max(...mem.map(m => m[2])).toFixed(2), offerCount: mem.length };
   render({
     file: `produkti/${slug}.html`,
     title: `${p[1]} – цена в ${mem.length} вериги | ${SITE_NAME}`,
-    desc: `${p[1]}: от ${eur(lo)} в ${chainName(D.chains[mem[0][0]].id)} до ${eur(hi)} – цени в ${mem.length} вериги в София и най-ниската цена за последните 90 дни, по данни на КЗП.`,
+    desc: `${p[1]}: от ${eur(lo)} в ${chainName(D.chains[sm[0][0]].id)} до ${eur(hi)} – цени в ${mem.length} вериги в София и най-ниската цена за последните 90 дни, по данни на КЗП.`,
     h1: p[1], lead: `${brand ? `Марка: <b>${esc(brand)}</b> · ` : ''}${esc(t.name)} · ${sizeTxt(p[2], p[3], t)} · в ${mem.length} вериги в София.`,
     crumbs: [{ name: 'Цени по продукти', path: 'ceni/' }, { name: t.name, path: `ceni/${typeSlug[t.id]}.html` }, { name: p[1], path: `produkti/${slug}.html` }],
     jsonld: [{ '@context': 'https://schema.org', '@type': 'Product', name: p[1], ...(brand ? { brand: { '@type': 'Brand', name: brand } } : {}), category: t.name, offers }],
-    body: `<div class="hero-num"><span class="tag">${eur(lo)}</span> най-ниска цена днес – <b>${esc(D.chains[mem[0][0]].name)}</b>${mem.length > 1 ? `, с ${eur(hi - lo)} (${Math.round((hi / lo - 1) * 100)}%) по-евтино от най-скъпата верига` : ''}.</div>
+    body: `<div class="hero-num"><span class="tag">${eur(lo)}</span> най-ниска цена днес – <b>${esc(D.chains[sm[0][0]].name)}</b>${sm.length > 1 ? `, с ${eur(hi - lo)} (${Math.round((hi / lo - 1) * 100)}%) по-евтино от най-скъпата верига` : ''}.</div>
   ${table(['Верига', 'Цена', `За ${t.unitLabel}`, 'Най-ниска за 90 дни', 'Магазини'], rows)}
   ${best ? `<p>Най-ниската цена за последните 90 дни: <b>${eur(best.v)}</b> в ${esc(best.c)} на ${dmy(best.d)}.</p>` : ''}
-  <p class="note">Цените са медиана по магазините на веригата в София. „Най-ниска за 90 дни“ е платимата цена като медиана по магазините на веригата в страната. Името на продукта е изписано без съкращения; оригиналите от КЗП са в калкулатора.</p>
+  <p class="note">Цените са медиана по магазините на веригата в София. „Най-ниска за 90 дни“ е платимата цена като медиана по магазините на веригата в страната.${sm.length < mem.length ? ` Не се сравняват за най-ниска цена: ${mem.filter(m => !sm.includes(m)).map(m => D.chains[m[0]]).map(c => `${esc(c.name)} (${c.note ? 'само с клиентска карта' : 'онлайн, без доставката'})`).join(', ')}.` : ''} Името на продукта е изписано без съкращения; оригиналите от КЗП са в калкулатора.</p>
   <p><a class="btn" href="${calcLink('../', { city: SOF, q: add ? [[add[0], add[1], 1]] : [] })}">Сравни в калкулатора (и в твоя град)</a> <a href="../ceni/${typeSlug[t.id]}.html">Всички цени: ${esc(t.name.toLowerCase())}</a></p>`,
   });
 }

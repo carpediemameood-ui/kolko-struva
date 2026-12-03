@@ -61,10 +61,10 @@ for (const [key, v] of Object.entries(today)) {
 // подбор: истинските по реална отстъпка, подозрителните по разлика между обявена и реална
 const pick = (v, n, key) => items.filter(i => i.v === v).sort(key).slice(0, n);
 const out = [
-  ...pick('real', 1500, (a, b) => b.re - a.re),
-  ...pick('inflated', 800, (a, b) => (b.cl - b.re) - (a.cl - a.re)),
-  ...pick('fake', 800, (a, b) => b.cl - a.cl),
-  ...pick('new', 300, (a, b) => b.cl - a.cl),
+  ...pick('real', 3000, (a, b) => b.re - a.re),
+  ...pick('inflated', 3000, (a, b) => (b.cl - b.re) - (a.cl - a.re)),
+  ...pick('fake', 3000, (a, b) => b.cl - a.cl),
+  ...pick('new', 3000, (a, b) => b.cl - a.cl),
 ];
 fs.writeFileSync(path.join(webDir, 'deals.js'), 'window.DEALS = ' + JSON.stringify({ date: dates[T], from: dates[0], days: dates.length, counts: cnt, items: out }) + ';\n');
 console.log(`Промоции за ${dates[T]} (история ${dates.length} дни от ${dates[0]}): истински ${cnt.real}, раздути ${cnt.inflated}, фалшиви ${cnt.fake}, без история ${cnt.new} → web/deals.js (${Math.round(fs.statSync(path.join(webDir, 'deals.js')).size / 1024)} KB)`);
