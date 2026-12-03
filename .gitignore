@@ -22,3 +22,9 @@ pipeline/cache/store-ids.json
 artifact/
 update.log
 node_modules/
+# Страници за търсачките (pipeline/seo.mjs) – генерират се всяка нощ
+web/ceni/
+web/gradove/
+web/verigi/
+web/produkti/
+web/indeks/

@@ -44,6 +44,8 @@ export function fixScript(name) {
     const lat = w.match(/[A-Za-z]/g), cyr = w.match(/[А-Яа-яЁё]/g);
     if (lat.every(ch => L2C[ch]) && cyr.some(ch => !C2L[ch])) return w.replace(/[A-Za-z]/g, ch => L2C[ch]);
     if (cyr.every(ch => C2L[ch]) && lat.some(ch => !L2C[ch])) return w.replace(/[А-Яа-я]/g, ch => C2L[ch]);
+    // и двете части са само от еднакво изглеждащи букви („Mах“): по-вероятно е марка на латиница
+    if (lat.every(ch => L2C[ch]) && cyr.every(ch => C2L[ch])) return w.replace(/[А-Яа-я]/g, ch => C2L[ch]);
     return w.replace(/(?<=[A-Za-z])(?=[А-Яа-яЁё])|(?<=[А-Яа-яЁё])(?=[A-Za-z])/g, ' ');
   });
 }

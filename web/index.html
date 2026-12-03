@@ -70,6 +70,8 @@
   .fresh::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .fresh.old::before { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
   header .meta { margin-top: 10px; font-variant-numeric: tabular-nums; }
+  .sitenav { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 14px; }
+  .sitenav a { color: var(--accent); font-weight: 500; }
   main { max-width: 1240px; margin: 0 auto; padding-block: 16px 40px; padding-left: var(--gut-l); padding-right: var(--gut-r); display: grid; grid-template-columns: 360px 1fr; gap: 16px; }
   main > * { min-width: 0; }
   @media (max-width: 900px) {
@@ -91,6 +93,13 @@
   .welcome label { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
   .ph-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; margin: 4px 0; }
   .ph-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .list-group { margin: 10px 0 4px; }
+  .list-group h4 { margin: 12px 0 4px; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+  .li { display: grid; grid-template-columns: 26px 1fr auto; gap: 2px 8px; align-items: start; padding: 8px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .li input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); }
+  .li .pr { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .li.done .nm { text-decoration: line-through; color: var(--muted); }
+  .list-tot { display: flex; justify-content: space-between; font-weight: 700; padding: 10px 2px; font-variant-numeric: tabular-nums; }
   .report { display: inline-block; margin-top: 10px; font-size: 13px; color: var(--muted); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
   .card h2 { font-size: 17px; font-weight: 650; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; letter-spacing: -.005em; }
@@ -254,6 +263,7 @@
     </div>
   </div>
   <div class="sub meta" id="meta"></div>
+  <nav class="sitenav" aria-label="Разгледай"><a href="indeks/">Индекс на кошницата</a><a href="ceni/">Цени по продукти</a><a href="gradove/">Градове</a><a href="verigi/">Вериги</a></nav>
 </header>
 <nav class="tabs" role="tablist" aria-label="Изглед">
   <button data-view="basket" class="on" role="tab" aria-selected="true">Кошница</button>
@@ -303,7 +313,7 @@
       </div>
     </div>
     <div class="card">
-      <div class="controls"><h2 style="margin:0"><span class="step">2</span>Коя верига е най-евтина</h2></div>
+      <div class="controls" style="justify-content:space-between"><h2 style="margin:0"><span class="step">2</span>Коя верига е най-евтина</h2><button id="openList" type="button">Списък за пазаруване</button></div>
       <div class="kpis" id="kpis"></div>
       <div id="pairBox"></div>
       <div class="scroll"><table id="rank"></table></div>
@@ -940,6 +950,51 @@ function reportUrl(p, rows) {
   return 'https://github.com/carpediemameood-ui/kolko-struva/issues/new?title=' + encodeURIComponent('Грешка: ' + p.name) + '&body=' + encodeURIComponent(body);
 }
 
+// ---------- списък за пазаруване
+const listKey = () => 'list1:' + state.city;
+const listChecked = () => { try { return JSON.parse(localStorage.getItem(listKey()) || '{}'); } catch (e) { return {}; } };
+const listSave = o => { try { localStorage.setItem(listKey(), JSON.stringify(o)); } catch (e) {} };
+function listLines() {
+  const types = selTypes(), its = activeItems();
+  return [
+    ...types.map(t => ({ key: 't:' + t.id, name: t.name, qty: qfmt(state.sel[t.id]) + ' ' + t.unitLabel, cost: cid => { const x = cellPrice(t.id, cid); return x ? x.u * state.sel[t.id] : null; }, pick: cid => P()?.[t.id]?.[cid]?.items?.[0]?.n || null })),
+    ...its.map(({ k, p, q }) => ({ key: 'p:' + k, name: p.name, qty: '× ' + qfmt(q), cost: cid => { const x = itemPrice(p, cid); return x ? x.price * q : null; }, pick: () => null })),
+  ];
+}
+function openList(choice) {
+  const rows = computeRows(); const shops = rows.filter(r => !r.c.online && !r.c.note); const pairs = bestPairs(rows);
+  if (!shops.length) { toast('Изберете продукти'); return; }
+  choice = choice || (CH[state.listChoice] || state.listChoice === 'pair' ? state.listChoice : shops[0].c.id);
+  if (choice === 'pair' && !pairs[0]) choice = shops[0].c.id;
+  state.listChoice = choice;
+  const lines = listLines(); const checked = listChecked();
+  let groups;
+  if (choice === 'pair') { const pr = pairs[0]; groups = [{ c: pr.a, ls: [] }, { c: pr.b, ls: [] }]; lines.forEach((l, i) => groups[pr.split[i] === 1 ? 1 : 0].ls.push(l)); }
+  else groups = [{ c: CH[choice], ls: lines }];
+  let total = 0;
+  const html = groups.map(g => {
+    const sub = g.ls.reduce((a, l) => a + (l.cost(g.c.id) || 0), 0); total += sub;
+    return `<div class="list-group"><h4><span>${esc(g.c.name)}</span><span>${eur(sub)}</span></h4>${g.ls.map(l => { const cost = l.cost(g.c.id), pick = l.pick(g.c.id);
+      return `<label class="li ${checked[l.key] ? 'done' : ''}"><input type="checkbox" data-li="${esc(l.key)}" ${checked[l.key] ? 'checked' : ''}><span class="nm">${esc(l.name)} · ${esc(l.qty)}${pick ? `<span class="u">най-изгоден артикул: ${esc(pick)}</span>` : ''}${cost == null ? '<span class="u">няма данни за тази верига</span>' : ''}</span><span class="pr">${cost == null ? '–' : eur(cost)}</span></label>`; }).join('')}</div>`;
+  }).join('');
+  const city = D.cities.find(z => z.code === state.city)?.name;
+  $('#dlg').dataset.view = 'list';
+  $('#dlgBody').innerHTML = `<h3 style="margin-top:0">Списък за пазаруване (${esc(city)})</h3>
+    <div class="controls"><label for="listCh" class="sr">Магазин</label><select id="listCh">${pairs[0] ? `<option value="pair" ${choice === 'pair' ? 'selected' : ''}>2 магазина: ${esc(pairs[0].a.name)} + ${esc(pairs[0].b.name)} (най-изгодно)</option>` : ''}${shops.map(r => `<option value="${r.c.id}" ${choice === r.c.id ? 'selected' : ''}>${esc(r.c.name)} – ${eur(r.total)}</option>`).join('')}</select></div>
+    ${html}<div class="list-tot"><span>Общо (ориентировъчно)</span><span>${eur(total)}</span></div>
+    <div class="controls"><button id="listCopy" type="button">Копирай като текст</button><button id="listClear" type="button" class="lnk">Махни отметките</button></div>
+    <div class="note">Отметките се пазят само в този браузър. Цените са типичните за веригата в града – в магазина може да се различават.</div>`;
+  $('#listCh').onchange = e => openList(e.target.value);
+  $('#dlgBody').querySelectorAll('input[data-li]').forEach(cb => cb.onchange = () => { const o = listChecked(); if (cb.checked) o[cb.dataset.li] = 1; else delete o[cb.dataset.li]; listSave(o); cb.closest('.li').classList.toggle('done', cb.checked); });
+  $('#listClear').onclick = () => { listSave({}); openList(choice); };
+  $('#listCopy').onclick = async () => {
+    const txt = groups.map(g => g.c.name + ':\n' + g.ls.map(l => `${listChecked()[l.key] ? '☑' : '☐'} ${l.name} – ${l.qty}${l.cost(g.c.id) != null ? ' (~' + eur(l.cost(g.c.id)) + ')' : ''}`).join('\n')).join('\n\n') + `\n\nОбщо ~${eur(total)}`;
+    try { await navigator.clipboard.writeText(txt); toast('Списъкът е копиран'); } catch (e) { toast('Копирането не е позволено в този браузър'); }
+  };
+  track('list', { products: lines.length, choice: choice === 'pair' ? 'pair' : 'one' });
+  if (!$('#dlg').open) $('#dlg').showModal();
+}
+
 // ---------- долна лента на телефона: „Промени кошницата“ води до избора, а оттам – обратно към резултата
 let pickerInView = false;
 function mbarLabel() { const b = $('#mbEdit'); b.textContent = pickerInView ? 'Виж резултата ↑' : `Промени кошницата (${b.dataset.n || 0})`; }
@@ -1127,6 +1182,7 @@ async function init() {
   $('#storeQ').oninput = renderStores;
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
   $('#openCat').onclick = () => setView('catalog');
+  $('#openList').onclick = () => openList();
   $('#catCity').innerHTML = D.cities.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
   $('#catCity').onchange = async e => { state.city = e.target.value; $('#city').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); renderCatalog(); };
   let catT; $('#catQ').oninput = () => { clearTimeout(catT); catT = setTimeout(() => { cat.q = $('#catQ').value; cat.n = 60; cat.brand = ''; renderCatalog(); }, 200); };
