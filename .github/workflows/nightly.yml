@@ -26,9 +26,6 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 150
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -87,11 +84,28 @@ jobs:
         with:
           path: web
 
-      - id: deploy
-        uses: actions/deploy-pages@v4
-
       # GitHub спира разписанието на публично хранилище след 60 дни без промени в кода;
       # повторното „включване“ всяка нощ нулира този срок
       - name: Подновяване на разписанието
         if: always()
         run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/nightly.yml/enable" && echo "Разписанието е активно"
+
+  # Публикуването е в отделна задача (както в шаблона на GitHub): така каченият пакет със сайта
+  # вече е регистриран, когато deploy-pages го търси. При неуспех – втори опит след минута.
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Пауза преди втори опит
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
