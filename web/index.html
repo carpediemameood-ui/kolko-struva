@@ -841,7 +841,7 @@ function lineChart(box, dates, series, opts = {}) {
   const x = i => m.l + (W - m.l - m.r) * i / (dates.length - 1);
   const y = v => m.t + (Hh - m.t - m.b) * (1 - (v - lo) / (hi - lo));
   let g = '<g class="grid axis">';
-  for (let v = lo; v <= hi + 1e-9; v += step) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v, step < 1 ? 2 : step % 1 ? 1 : 0)} €</text>`;
+  for (let v = lo; v <= hi + 1e-9; v += step) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v, step < 1 ? 2 : Math.abs(v % 1) > 1e-9 ? 1 : 0)} €</text>`;
   const every = Math.max(1, Math.round(dates.length / 6));
   for (let i = 0; i < dates.length; i += every) g += `<text x="${x(i)}" y="${Hh - 6}" text-anchor="middle">${ddmm(dates[i])}</text>`;
   g += '</g>';
