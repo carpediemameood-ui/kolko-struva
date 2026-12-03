@@ -1,0 +1,14 @@
+{
+  "name": "Колко струва кошницата",
+  "short_name": "Кошница",
+  "description": "Сравнение на цената на кошница по вериги – по данни на КЗП, преизчислени за кг, литър и брой.",
+  "lang": "bg",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2f5f1",
+  "theme_color": "#13694a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

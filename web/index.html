@@ -1,0 +1,1058 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Колко струва кошницата</title>
+<meta name="description" content="Сравнение на цената на кошница основни продукти по вериги – по данни на КЗП, преизчислени за кг, литър и брой.">
+<meta name="theme-color" content="#13694a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Onest:wght@500;600;700&display=swap">
+<style>
+  /* Оформление: тесен контролен панел вляво, резултатите вдясно като касова бележка; жълт етикет от рафта само за най-евтината кошница */
+  :root {
+    color-scheme: light;
+    --bg: #f2f5f1; --card: #ffffff; --ink: #15201a; --muted: #59655d; --line: #dce3dc;
+    --accent: #13694a; --accent-ink: #ffffff; --accent-soft: #e2f1e8; --warn: #8f5200; --warn-soft: #fbf0dc;
+    --promo: #6b2fd1; --promo-soft: #efe8fc; --up: #b3261e; --down: #13694a;
+    --tag: #ffd84a; --tag-ink: #1d1a08;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+    --font-d: "Onest", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-b: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --gut-l: max(16px, env(safe-area-inset-left, 0px)); --gut-r: max(16px, env(safe-area-inset-right, 0px));
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0f1512; --card: #18201b; --ink: #e6ece8; --muted: #9aa69f; --line: #28322c;
+      --accent: #4cc493; --accent-ink: #0b1a12; --accent-soft: #16301f; --warn: #f2b25c; --warn-soft: #33270f;
+      --promo: #b58cff; --promo-soft: #2a2140; --up: #ff8a80; --down: #4cc493;
+      --tag: #e9c23b; --tag-ink: #1d1a08;
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f1512; --card: #18201b; --ink: #e6ece8; --muted: #9aa69f; --line: #28322c;
+    --accent: #4cc493; --accent-ink: #0b1a12; --accent-soft: #16301f; --warn: #f2b25c; --warn-soft: #33270f;
+    --promo: #b58cff; --promo-soft: #2a2140; --up: #ff8a80; --down: #4cc493;
+    --tag: #e9c23b; --tag-ink: #1d1a08;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 var(--font-b); background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, .kpi b, .pair b { font-family: var(--font-d); text-wrap: balance; }
+  header.top { max-width: 1240px; margin: 0 auto; padding-block: 20px 8px; padding-left: var(--gut-l); padding-right: var(--gut-r); }
+  .brandbar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .logo { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; }
+  .logo svg { display: block; }
+  header .t { flex: 1 1 320px; min-width: 0; }
+  h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+  .sub { color: var(--muted); font-size: 13px; }
+  header .t .sub { margin: 3px 0 0; font-size: 14px; max-width: 62ch; }
+  .hdr-act { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .fresh { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fresh::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .fresh.old::before { background: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
+  header .meta { margin-top: 10px; font-variant-numeric: tabular-nums; }
+  main { max-width: 1240px; margin: 0 auto; padding-block: 16px 40px; padding-left: var(--gut-l); padding-right: var(--gut-r); display: grid; grid-template-columns: 360px 1fr; gap: 16px; }
+  main > * { min-width: 0; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+  .card h2 { font-size: 17px; font-weight: 650; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; letter-spacing: -.005em; }
+  .card h3 { font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
+  .step { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--accent-soft); color: var(--accent); font-variant-numeric: tabular-nums; }
+  select, button, input[type=text], input[type=search] { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+  button { cursor: pointer; transition: background-color .12s, border-color .12s; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+  button.primary:hover { filter: brightness(1.08); border-color: var(--accent); }
+  select:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible, td.cell:focus-visible, [data-open]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
+  .seg button { border: 0; border-radius: 0; }
+  .seg button.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  #q { width: 100%; margin-bottom: 6px; }
+  details.grp { border-top: 1px solid var(--line); }
+  details.grp summary { cursor: pointer; padding: 8px 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); list-style: none; display: flex; justify-content: space-between; }
+  details.grp summary::after { content: "▸"; } details.grp[open] summary::after { content: "▾"; }
+  details.grp summary b { color: var(--accent); font-weight: 600; }
+  label.row { display: grid; grid-template-columns: 22px 1fr 92px; align-items: center; gap: 6px; padding: 4px 0; font-size: 14px; }
+  .qty { display: flex; align-items: center; gap: 4px; }
+  .qty input { width: 58px; padding: 3px 5px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; font-size: 13px; text-align: right; }
+  .qty span { font-size: 12px; color: var(--muted); width: 28px; }
+  .opt { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; font-size: 14px; }
+  .opt small { display: block; color: var(--muted); font-size: 12px; }
+  .stores label { display: grid; grid-template-columns: 96px 1fr; gap: 6px; align-items: center; font-size: 13px; padding: 3px 0; }
+  .stores select { width: 100%; font-size: 13px; padding: 4px 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; vertical-align: top; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  tr.best td { background: var(--accent-soft); font-weight: 600; }
+  #rank td:nth-child(2) { white-space: normal; min-width: 150px; max-width: 340px; }
+  .scroll { overflow-x: auto; }
+  td.cell { cursor: pointer; }
+  td.cell:hover, td.cell:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+  td.min { color: var(--accent); font-weight: 700; }
+  td.na { color: var(--muted); }
+  .u { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+  .tag { display: inline-block; font-size: 11px; padding: 0 5px; border-radius: 4px; margin-left: 3px; vertical-align: 1px; font-weight: 600; }
+  .tag.as { background: var(--warn-soft); color: var(--warn); }
+  .tag.pr { background: var(--promo-soft); color: var(--promo); }
+  .tag.ok { background: var(--accent-soft); color: var(--accent); }
+  .tr-up { color: var(--up); } .tr-down { color: var(--down); }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--bg); border-radius: 12px; padding: 12px 14px; display: grid; gap: 4px; align-content: start; }
+  .kpi > small:first-child { font-size: 12px; color: var(--muted); line-height: 1.3; }
+  .kpi b { display: block; font-size: 24px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .kpi small { color: var(--muted); font-size: 12px; }
+  .kpi.best b { justify-self: start; background: var(--tag); color: var(--tag-ink); border-radius: 4px; padding: 2px 10px 1px; box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+  .kpi.best small:last-child { color: var(--ink); font-weight: 600; }
+  dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); max-width: 820px; width: calc(100% - 32px); }
+  dialog::backdrop { background: rgba(0,0,0,.4); }
+  details.more summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; margin: 6px 0; }
+  .legend button { border: 0; background: none; padding: 2px 0; display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+  .legend button.off { color: var(--muted); text-decoration: line-through; }
+  .sw { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart .grid line { stroke: var(--line); stroke-width: 1; }
+  .chart .axis text { fill: var(--muted); font-size: 11px; }
+  .chart .ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .xh { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+  .tip { position: absolute; pointer-events: none; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.12); min-width: 160px; display: none; z-index: 2; }
+  .tip .r { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+  .tip .r span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+  .promo-list { display: grid; gap: 6px; }
+  .promo { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+  .promo .p { text-align: right; white-space: nowrap; }
+  .promo .p s { color: var(--muted); font-size: 12px; }
+  .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+  .lnk { border: 0; background: none; padding: 0 2px; color: var(--accent); font-size: 12px; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .lnk:focus-visible, .chip:focus-visible, .add:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #qres { display: grid; gap: 4px; margin: 4px 0 8px; }
+  .pr-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+  .pr-row .nm { min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+  .pr-row .pp { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .add { border: 1px solid var(--accent); color: var(--accent); background: var(--card); border-radius: 6px; padding: 2px 8px; font-size: 12px; cursor: pointer; white-space: nowrap; margin-top: 2px; }
+  .add.on { background: var(--accent); color: var(--accent-ink); }
+  .brand { display: inline-block; font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 5px; margin-right: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chip { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 3px 10px; font-size: 13px; cursor: pointer; }
+  .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .chip small { color: inherit; opacity: .7; }
+  .items { display: grid; gap: 4px; margin-bottom: 8px; }
+  .item { display: grid; grid-template-columns: 1fr 92px 24px; gap: 6px; align-items: center; font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+  .item .nm { min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+  .item button.x { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 0; }
+  .tabs { max-width: 1240px; margin: 0 auto; padding-block: 6px 0; padding-left: var(--gut-l); padding-right: var(--gut-r); display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .tabs button { border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); border-radius: 0; padding: 10px 14px 9px; font-weight: 600; font-size: 15px; margin-bottom: -1px; }
+  .tabs button:hover { color: var(--ink); border-bottom-color: var(--line); }
+  .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+  #catalog { max-width: 1240px; margin: 0 auto; padding-block: 16px 80px; padding-left: var(--gut-l); padding-right: var(--gut-r); }
+  .cat-h { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 15px; margin: 16px 0 8px; }
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 6px; }
+  .catbar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -4px 16px rgba(0,0,0,.08); font-size: 14px; z-index: 3; }
+  #catalog[hidden] .catbar { display: none; }
+  [hidden] { display: none !important; }
+  @media (max-width: 700px) {
+    #catBody .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+    #catBody .chip { flex: 0 0 auto; }
+  }
+  #catalog:not([hidden]) ~ .toast { bottom: 84px; }
+  .pair { display: grid; grid-template-columns: 1fr; gap: 6px; background: var(--accent-soft); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+  .pair small { display: block; color: var(--muted); }
+  .pair b { font-size: 18px; margin-right: 6px; }
+  .pair-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 16px; margin: 8px 0; font-size: 13px; }
+  .pair-cols ul { margin: 4px 0 0; padding-left: 18px; }
+  .vd { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 0 5px; background: var(--bg); color: var(--muted); }
+  .vd.ok { background: var(--accent-soft); color: var(--accent); }
+  .vd.warn { background: var(--warn-soft); color: var(--warn); }
+  .vd.bad { background: var(--promo-soft); color: var(--up); }
+  @media (max-width: 600px) {
+    header.top { padding-block: 14px 4px; }
+    .brandbar { gap: 10px 12px; align-items: flex-start; }
+    h1 { font-size: 21px; }
+    header .t { flex: 1 1 0; }
+    header .t .sub { font-size: 13px; }
+    .logo { width: 38px; height: 38px; border-radius: 10px; }
+    .card { padding: 14px; border-radius: 12px; }
+    .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .tabs button { padding: 9px 10px 8px; font-size: 14px; flex: 0 0 auto; }
+    .hdr-act { width: 100%; }
+    .fresh { font-size: 12px; padding: 4px 10px; }
+    #share { padding: 6px 12px; font-size: 14px; }
+    .kpi b { font-size: 21px; }
+    #rank th:nth-child(4), #rank td:nth-child(4) { display: none; }
+    #rank.mine th:nth-child(4), #rank.mine td:nth-child(4) { display: table-cell; }
+    #rank.mine th:nth-child(3), #rank.mine td:nth-child(3) { display: none; }
+    #rank td:nth-child(2) { min-width: 0; max-width: none; }
+    #rank th, #rank td { padding: 6px 5px; }
+  }
+  #deals { max-width: 1240px; margin: 0 auto; padding-block: 16px 24px; padding-left: var(--gut-l); padding-right: var(--gut-r); }
+  .foot { max-width: 1240px; margin: 0 auto; padding-block: 8px 40px; padding-left: var(--gut-l); padding-right: var(--gut-r); color: var(--muted); font-size: 13px; }
+  .foot > div { border-top: 1px solid var(--line); padding-top: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px 32px; }
+  .foot p { margin: 0; max-width: 70ch; }
+  .foot a { color: var(--accent); }
+  #catalog:not([hidden]) ~ .foot { padding-bottom: 96px; }
+  .raw { font-style: italic; }
+  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; display: none; z-index: 5; }
+  .sr { position: absolute; left: -9999px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brandbar">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="24" height="24"><path d="M10 13l5-7M22 13l-5-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M4 13h24l-2.7 12.1A2.6 2.6 0 0 1 22.8 27H9.2a2.6 2.6 0 0 1-2.5-1.9L4 13z" fill="currentColor"/><path d="M12 17.5v5M16 17.5v5M20 17.5v5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg></div>
+    <div class="t">
+      <h1>Колко струва кошницата</h1>
+      <p class="sub">Цените на храните и стоките от първа необходимост във веригите в България, сравнени по официалните данни на КЗП</p>
+    </div>
+    <div class="hdr-act">
+      <span class="fresh" id="fresh"></span>
+      <button id="share" class="primary" title="Копира линк към тази кошница">Сподели кошницата</button>
+      <button id="install" hidden>Инсталирай като приложение</button>
+    </div>
+  </div>
+  <div class="sub meta" id="meta"></div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Изглед">
+  <button data-view="basket" class="on" role="tab" aria-selected="true">Кошница</button>
+  <button data-view="catalog" role="tab" aria-selected="false">Каталог на продуктите</button>
+  <button data-view="deals" role="tab" aria-selected="false">Истински промоции</button>
+</nav>
+<main>
+  <aside>
+    <section class="card">
+      <h2><span class="step">1</span>Град и продукти</h2>
+      <div class="controls">
+        <select id="city" aria-label="Град"></select>
+        <button id="preset">Основна кошница</button>
+        <button id="clear">Изчисти</button>
+      </div>
+      <input id="q" type="search" placeholder="Търси вид, продукт или марка: сирене, Верея, Lavazza…" aria-label="Търси вид, продукт или марка">
+      <button class="lnk" id="openCat" style="margin:2px 0 6px">Не знаете какво да търсите? Разгледайте каталога с всички продукти ›</button>
+      <div id="qres"></div>
+      <div id="itemsBox"></div>
+      <div id="picker"></div>
+    </section>
+    <section class="card">
+      <h2>Цени, магазини и карти</h2>
+      <div class="seg" role="group" aria-label="Вид цена" style="margin-bottom:8px">
+        <button data-mode="typ" title="Медиана по магазините на веригата в града">Типична</button>
+        <button data-mode="min" title="Най-ниската цена в един магазин на веригата">Най-ниска</button>
+        <button data-mode="mine" title="Цените в магазините, които изберете">Моите магазини</button>
+      </div>
+      <div id="storesBox" class="stores" hidden>
+        <input id="storeQ" type="search" placeholder="Филтър по адрес или квартал" style="width:100%;margin:6px 0" aria-label="Филтър на магазините">
+        <div id="storeSel"></div>
+        <div class="note">Ако за верига не е избран магазин или магазинът няма продукта, се ползва типичната цена.</div>
+      </div>
+      <h3>Клиентски карти и промоции</h3>
+      <div id="cards"></div>
+      <div class="note" id="promoSrc"></div>
+    </section>
+  </aside>
+  <section>
+    <div class="card">
+      <div class="controls"><h2 style="margin:0"><span class="step">2</span>Коя верига е най-евтина</h2></div>
+      <div class="kpis" id="kpis"></div>
+      <div id="pairBox"></div>
+      <div class="scroll"><table id="rank"></table></div>
+      <div class="note" id="rankNote"></div>
+    </div>
+    <div class="card">
+      <h2>Цената на кошницата за последните 90 дни</h2>
+      <div id="histBox"></div>
+    </div>
+    <div class="card">
+      <h2><span class="step">3</span>Цени по продукти</h2>
+      <div class="scroll"><table id="matrix"></table></div>
+      <button class="lnk" id="moreChains" hidden></button>
+      <div class="note">Кликнете клетка, за да видите артикулите, историята на цената и магазините.
+        <span class="tag as">≈</span> грамажът е предположен <span class="tag pr">карта</span> цена с клиентска карта или „2 за 1“
+        <span class="tr-down">↓</span>/<span class="tr-up">↑</span> промяна спрямо преди 30 дни</div>
+    </div>
+    <div class="card">
+      <h2>Промоции с карта и „2 за 1“ за вашите продукти</h2>
+      <div id="promos" class="promo-list"></div>
+    </div>
+    <div class="card">
+      <details class="more"><summary>Как се смята и откъде са данните</summary><div id="about" class="note"></div></details>
+      <details class="more" style="margin-top:8px"><summary>Качество на данните за този ден</summary><div id="quality" class="note"></div></details>
+    </div>
+  </section>
+</main>
+<section id="catalog" hidden>
+  <div class="card">
+    <h2>Каталог на продуктите</h2>
+    <div class="controls">
+      <input id="catQ" type="search" placeholder="Търси в каталога: продукт или марка" aria-label="Търси в каталога" style="flex:1 1 240px">
+      <select id="catCity" aria-label="Град"></select>
+    </div>
+    <div id="catBody"></div>
+  </div>
+  <div id="catBar" class="catbar"></div>
+</section>
+<section id="deals" hidden>
+  <div class="card">
+    <h2>Истински и фалшиви промоции</h2>
+    <div id="dealsBody"></div>
+  </div>
+</section>
+<footer class="foot">
+  <div>
+    <p><b>Източник на цените:</b> Комисия за защита на потребителите, отворени данни на <a href="https://kolkostruva.bg/opendata" target="_blank" rel="noopener">kolkostruva.bg</a>. Веригите подават цените всеки ден, а калкулаторът ги обработва всяка нощ.</p>
+    <p>Цените са информативни, проверявайте ги в магазина. Цените с карта и „2 за 1“ са от сайтовете на Кауфланд и Лидл. Независим проект, който не е свързан с КЗП или с търговските вериги.</p>
+  </div>
+</footer>
+<dialog id="dlg"><div id="dlgBody"></div><form method="dialog" style="text-align:right;margin-top:10px"><button>Затвори</button></form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="data.js"></script>
+<script src="promos.js"></script>
+<script>
+'use strict';
+const D = window.DATA;
+const PR = window.PROMOS || { items: [], sources: [] };
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, d = 2) => v.toLocaleString('bg-BG', { minimumFractionDigits: d, maximumFractionDigits: d });
+const eur = v => v == null ? '–' : fmt(v) + ' €';
+const eurU = v => v == null ? '–' : fmt(v, v < 0.1 ? 3 : 2) + ' €';
+const qfmt = v => String(+v.toFixed(3)).replace('.', ',');
+const ddmm = s => s ? s.slice(8, 10) + '.' + s.slice(5, 7) : '';
+const dmy = s => s ? ddmm(s) + '.' + s.slice(0, 4) : '';
+const median = a => { const s = a.filter(x => x != null).sort((x, y) => x - y); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+const T = Object.fromEntries(D.types.map(t => [t.id, t]));
+const CH = Object.fromEntries(D.chains.map(c => [c.id, c]));
+const CHART_CHAINS = ['lidl', 'kaufland', 'billa', 'fantastico', 'tmarket', 'cba', 'kome', 'hitmax'];   // фиксиран цвят за всяка верига
+const COLOR = Object.fromEntries(CHART_CHAINS.map((c, i) => [c, `var(--s${i + 1})`]));
+const CARD_CHAINS = { kaufland: 'Kaufland Card XTRA', lidl: 'Lidl Plus' };
+const PRESET = { 'hlqb-bql': 0.65, 'mlqko': 2, 'kiselo': 0.8, 'sirene': 0.5, 'kashkaval': 0.4, 'maslo': 0.25, 'qica-m': 10, 'pile': 1.5, 'oriz': 1, 'zahar': 1, 'brashno': 1, 'olio': 1, 'kafe': 0.25, 'kartofi': 2, 'domati': 1, 'banani': 1, 'toaletna': 8 };
+const now = new Date(); const TODAY = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const cat = { view: 'basket', group: '', type: '', brand: '', sort: 'chains', n: 60, q: '' };
+const state = { city: D.cities[0].code, mode: 'typ', sel: { ...PRESET }, items: {}, cards: { kaufland: false, lidl: false, multi: false }, stores: {}, open: {} };
+
+// ---------- състояние: линк > запомнено > по подразбиране
+function readSaved() { try { return JSON.parse(localStorage.getItem('kosh2') || 'null'); } catch (e) { return null; } }
+function save() {
+  try { localStorage.setItem('kosh2', JSON.stringify({ city: state.city, mode: state.mode, sel: state.sel, items: state.items, cards: state.cards, stores: state.stores })); } catch (e) {}
+  try { history.replaceState(null, '', '#' + encodeState()); } catch (e) {}
+}
+// линкът към кошницата: само латински букви, цифри и тирета (работи и в публикуваната страница)
+// c<град>-m<t|n|s>-f<карти>-t<вид 2 знака><количество×1000 в 36-ична>-s<верига 1 знак><магазин в 36-ична>
+const MODES = { typ: 't', min: 'n', mine: 's' };
+const CARD_KEYS = ['kaufland', 'lidl', 'multi'];
+function encodeState() {
+  const seg = ['c' + state.city, 'm' + MODES[state.mode], 'f' + CARD_KEYS.map(k => state.cards[k] ? 1 : 0).join('')];
+  if (cat.view === 'catalog') seg.push('vk'); else if (cat.view === 'deals') seg.push('vp');
+  for (const [id, q] of Object.entries(state.sel)) { const i = D.types.findIndex(t => t.id === id); if (i >= 0) seg.push('t' + i.toString(36).padStart(2, '0') + Math.round(q * 1000).toString(36)); }
+  for (const [c, s] of Object.entries(state.stores)) { const i = D.chains.findIndex(x => x.id === c); if (i >= 0 && s != null) seg.push('r' + i.toString(36).padStart(2, '0') + s.toString(36)); }
+  // конкретни продукти: p<верига><дължина на кода><код><количество×1000>
+  for (const [k, q] of Object.entries(state.items)) { const [c, code] = k.split(':'); const i = D.chains.findIndex(x => x.id === c); if (i >= 0 && /^[A-Za-z0-9]{1,35}$/.test(code)) seg.push('q' + i.toString(36).padStart(2, '0') + code.length.toString(36) + code + Math.round(q * 1000).toString(36)); }
+  return seg.join('-');
+}
+function decodeState(h) {
+  if (!h) return false;
+  if (h.includes('=')) {   // по-стар формат: c=…&b=…
+    const p = new URLSearchParams(h); if (!p.get('b') && !p.get('c')) return false;
+    if (p.get('c') && D.cities.some(c => c.code === p.get('c'))) state.city = p.get('c');
+    if (['typ', 'min', 'mine'].includes(p.get('m'))) state.mode = p.get('m');
+    if (p.get('b') != null) { state.sel = {}; for (const x of p.get('b').split(',')) { const [k, v] = x.split(':'); if (T[k] && +v > 0) state.sel[k] = +v; } }
+    for (const c of (p.get('k') || '').split(',')) if (c in state.cards) state.cards[c] = true;
+    for (const x of (p.get('s') || '').split(',').filter(Boolean)) { const [c, i] = x.split(':'); if (CH[c]) state.stores[c] = +i; }
+    return true;
+  }
+  const segs = h.split('-'); if (!segs.some(s => s[0] === 'c' || s[0] === 't')) return false;
+  const sel = {}; let any = false; const items = {}; let anyP = false;
+  for (const s of segs) {
+    const k = s[0], v = s.slice(1);
+    if (k === 'v') cat.view = v === 'k' ? 'catalog' : v === 'p' ? 'deals' : 'basket';
+    else if (k === 'c' && D.cities.some(c => c.code === v)) state.city = v;
+    else if (k === 'm') { const m = Object.keys(MODES).find(x => MODES[x] === v); if (m) state.mode = m; }
+    else if (k === 'f') CARD_KEYS.forEach((c, i) => state.cards[c] = v[i] === '1');
+    else if (k === 't' && v.length > 2) { const t = D.types[parseInt(v.slice(0, 2), 36)]; const q = parseInt(v.slice(2), 36) / 1000; if (t && q > 0) { sel[t.id] = q; any = true; } }
+    else if (k === 's' && v.length > 1) { const c = D.chains[parseInt(v[0], 36)]; const i = parseInt(v.slice(1), 36); if (c && i >= 0) state.stores[c.id] = i; }
+    else if (k === 'r' && v.length > 2) { const c = D.chains[parseInt(v.slice(0, 2), 36)]; const i = parseInt(v.slice(2), 36); if (c && i >= 0) state.stores[c.id] = i; }
+    else if (k === 'q' && v.length > 4) { const c = D.chains[parseInt(v.slice(0, 2), 36)]; const n = parseInt(v[2], 36); const code = v.slice(3, 3 + n); const q = parseInt(v.slice(3 + n), 36) / 1000; if (c && code.length === n && q > 0) { items[c.id + ':' + code] = q; anyP = true; } }
+    else if (k === 'p' && v.length > 3) { const c = D.chains[parseInt(v[0], 36)]; const n = parseInt(v[1], 36); const code = v.slice(2, 2 + n); const q = parseInt(v.slice(2 + n), 36) / 1000; if (c && code.length === n && q > 0) { items[c.id + ':' + code] = q; anyP = true; } }
+  }
+  if (anyP || segs.some(s => s[0] === 'c')) state.items = items;
+  if (any) state.sel = sel; else if (segs.some(s => s[0] === 'c')) state.sel = {};
+  return true;
+}
+
+// ---------- зареждане на файловете на града
+const loaded = {};
+function load(src) { return loaded[src] ??= new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete loaded[src]; rej(new Error(src)); }; document.head.appendChild(s); }); }
+const P = () => (window.PRICES || {})[state.city];
+const H = () => (window.HIST || {})[state.city];
+const S = () => (window.STORES || {})[state.city];
+// ---------- конкретни продукти (марка + грамаж) – зареждат се при нужда
+const TRL = [['dzh', 'дж'], ['zh', 'ж'], ['sh', 'ш'], ['ch', 'ч'], ['ts', 'ц'], ['ya', 'я'], ['yu', 'ю'], ['a', 'а'], ['b', 'б'], ['c', 'к'], ['d', 'д'], ['e', 'е'], ['f', 'ф'], ['g', 'г'], ['h', 'х'], ['i', 'и'], ['j', 'дж'], ['k', 'к'], ['l', 'л'], ['m', 'м'], ['n', 'н'], ['o', 'о'], ['p', 'п'], ['q', 'к'], ['r', 'р'], ['s', 'с'], ['t', 'т'], ['u', 'у'], ['v', 'в'], ['w', 'у'], ['x', 'кс'], ['y', 'и'], ['z', 'з']];
+const tl = s => { let r = s; for (const [a, b] of TRL) r = r.split(a).join(b); return r; };
+const PIDX = {};
+const PX = () => PIDX[state.city];
+async function ensureProducts() {
+  if (PIDX[state.city]) return PIDX[state.city];
+  const city = state.city;
+  await load(`products-${city}.js`);
+  const raw = window.PRODUCTS[city];
+  const list = raw.p.map((p, i) => {
+    const [types, name, qty, perKg, bi, mem] = p;
+    const brand = bi >= 0 ? raw.b[bi] : '';
+    const low = (brand + ' ' + name + ' ' + mem.map(m => m[7]).filter(Boolean).join(' ')).toLowerCase();
+    return { i, types, name, qty, perKg: !!perKg, brand, mem, key: D.chains[mem[0][0]].id + ':' + mem[0][1], search: low + ' ' + tl(low), min: Math.min(...mem.map(m => m[2])), n: mem.length, unitLabel: D.types[types[0]].unitLabel };
+  });
+  const alias = new Map(); for (const p of list) for (const m of p.mem) alias.set(D.chains[m[0]].id + ':' + m[1], p);
+  const byType = {}; for (const p of list) for (const t of p.types) (byType[t] ??= []).push(p);
+  return PIDX[city] = { list, alias, byType };
+}
+const prodOf = key => PX()?.alias.get(key) || null;
+const perUnit = (p, price) => p.perKg ? price : price / p.qty;
+const sizeLabel = p => p.perKg ? 'за кг' : qfmt(p.qty) + ' ' + p.unitLabel;
+const countLabel = p => p.perKg ? 'кг' : 'бр.';
+const inBasket = p => Object.keys(state.items).some(k => prodOf(k) === p);
+function itemPrice(p, cid) {
+  const ci = D.chains.findIndex(c => c.id === cid); const m = p.mem.find(x => x[0] === ci); if (!m) return null;
+  let price = m[2], promo = null;
+  if (state.cards[cid]) for (const it of PR.items) {
+    if (it.ch !== cid || it.code !== m[1] || it.cp == null) continue;
+    if (it.from && it.from > TODAY) continue; if (it.to && it.to < TODAY) continue; if (it.m && !state.cards.multi) continue;
+    const v = it.m ? it.cp / 2 : it.cp; if (v < price) { price = v; promo = it; }
+  }
+  return { price, as: !!m[6], promo, m };
+}
+function matchProducts(q) {
+  const px = PX(); if (!px) return [];
+  const ws = q.toLowerCase().split(/\s+/).filter(w => w.length >= 2).map(w => { const t = tl(w); return [w, t, t.length >= 5 ? t.slice(0, 4) : null]; });
+  if (!ws.length) return [];
+  const res = px.list.filter(p => ws.every(([w, t, pre]) => p.search.includes(w) || p.search.includes(t) || (pre && p.search.includes(pre))));
+  res.sort((a, b) => b.n - a.n || perUnit(a, a.min) - perUnit(b, b.min));
+  return res;
+}
+function prodRow(p) {
+  const best = p.mem.reduce((a, m) => (m[2] < a[2] ? m : a));
+  const on = inBasket(p);
+  return `<div class="pr-row"><div class="nm" data-open="${esc(p.key)}" tabindex="0">${p.brand ? `<span class="brand">${esc(p.brand)}</span>` : ''}${esc(p.name)}
+      <span class="u">${sizeLabel(p)} · в ${p.n} ${p.n === 1 ? 'верига' : 'вериги'} · най-евтино в ${esc(D.chains[best[0]].name)}</span></div>
+    <div class="pp"><b>${eur(best[2])}</b><span class="u">${eurU(perUnit(p, best[2]))}/${p.unitLabel}</span><button class="add ${on ? 'on' : ''}" data-add="${esc(p.key)}">${on ? '✓ в кошницата' : '+ добави'}</button></div></div>`;
+}
+function wireProdRows(root) {
+  root.querySelectorAll('[data-open]').forEach(el => { el.onclick = () => openProduct(el.dataset.open); el.onkeydown = e => { if (e.key === 'Enter') openProduct(el.dataset.open); }; });
+  root.querySelectorAll('[data-add]').forEach(el => el.onclick = e => { e.preventDefault(); toggleItem(el.dataset.add); });
+}
+function toggleItem(key) {
+  const p = prodOf(key); if (!p) return;
+  const existing = Object.keys(state.items).find(k => prodOf(k) === p);
+  if (existing) delete state.items[existing]; else { state.items[p.key] = 1; toast('Добавено: ' + p.name); }
+  save(); render(); renderSearch(); if (cat.view === 'catalog') renderCatalog(); else if (cat.view === 'deals') renderDeals();
+  const dlg = $('#dlg');
+  if (dlg.open && dlg.dataset.view === 'browse') openBrowse(dlg.dataset.type, true);
+  else if (dlg.open && dlg.dataset.view === 'product') openProduct(p.key);
+}
+let searchT;
+function renderSearch() {
+  const q = $('#q').value.trim();
+  if (q.length < 2) { $('#qres').innerHTML = ''; return; }
+  if (!PX()) { $('#qres').innerHTML = '<div class="empty">Зареждане на продуктите…</div>'; ensureProducts().then(renderSearch).catch(() => { $('#qres').innerHTML = '<div class="empty">Продуктите не са заредени.</div>'; }); return; }
+  const res = matchProducts(q); const shown = res.slice(0, 25);
+  $('#qres').innerHTML = res.length ? `<div class="note" style="margin:0">Конкретни продукти: ${res.length}${res.length > 25 ? ' (първите 25 – уточнете, напр. „верея 400“)' : ''}</div>` + shown.map(prodRow).join('') : '<div class="empty">Няма продукт с това име или марка.</div>';
+  wireProdRows($('#qres'));
+}
+function renderItems() {
+  const keys = Object.keys(state.items);
+  if (!keys.length) { $('#itemsBox').innerHTML = ''; return; }
+  if (!PX()) { $('#itemsBox').innerHTML = '<div class="empty">Зареждане на избраните продукти…</div>'; ensureProducts().then(() => render()).catch(() => {}); return; }
+  $('#itemsBox').innerHTML = '<div style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 0">Конкретни продукти в кошницата</div><div class="items">' + keys.map(k => {
+    const p = prodOf(k);
+    if (!p) return `<div class="item"><span class="nm">Продукт ${esc(k)}<span class="u">няма го в данните за този град</span></span><span></span><button class="x" data-del="${esc(k)}" aria-label="Премахни">×</button></div>`;
+    return `<div class="item"><span class="nm" data-open="${esc(k)}" tabindex="0">${p.brand ? `<span class="brand">${esc(p.brand)}</span>` : ''}${esc(p.name)}<span class="u">${sizeLabel(p)}</span></span>
+      <span class="qty"><input type="number" min="0" step="any" inputmode="decimal" data-iq="${esc(k)}" value="${state.items[k]}" aria-label="Количество ${esc(p.name)}"><span>${countLabel(p)}</span></span>
+      <button class="x" data-del="${esc(k)}" aria-label="Премахни ${esc(p.name)}">×</button></div>`;
+  }).join('') + '</div>';
+  $('#itemsBox').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { delete state.items[b.dataset.del]; save(); render(); renderSearch(); });
+  $('#itemsBox').querySelectorAll('[data-iq]').forEach(inp => inp.onchange = () => { const v = parseFloat(inp.value); if (v > 0) { state.items[inp.dataset.iq] = v; save(); render(); } });
+  $('#itemsBox').querySelectorAll('[data-open]').forEach(el => el.onclick = () => openProduct(el.dataset.open));
+}
+const activeItems = () => Object.entries(state.items).map(([k, q]) => ({ k, q, p: prodOf(k) })).filter(x => x.p);
+
+async function ensureCity() {
+  if (Object.keys(state.items).length) await ensureProducts().catch(() => {});
+  await load(`prices-${state.city}.js`);
+  load(`history-${state.city}.js`).then(() => { renderHistory(); renderMatrix(); }).catch(() => renderHistory());
+  if (state.mode === 'mine') await load(`stores-${state.city}.js`).catch(() => {});
+}
+
+// ---------- цена за вид × верига според режима, магазина и картите
+function promoFor(tid, cid) {
+  if (!state.cards[cid]) return null;
+  let best = null;
+  for (const it of PR.items) {
+    if (it.ch !== cid || !it.t.includes(tid) || it.cp == null) continue;
+    if (it.from && it.from > TODAY) continue; if (it.to && it.to < TODAY) continue;
+    if (it.m && !state.cards.multi) continue;
+    if (!best || it.u < best.u) best = it;
+  }
+  return best;
+}
+function cellPrice(tid, cid) {
+  const e = P()?.[tid]?.[cid];
+  let base = null;
+  if (state.mode === 'mine' && state.stores[cid] != null && S()) {
+    const v = S().p[tid]?.[state.stores[cid]];
+    if (v != null) base = { u: Math.abs(v), as: v < 0, src: 'store' };
+    else if (e) base = { u: e.typ, as: !!e.as, src: 'typ', fallback: true };
+  } else if (e) base = { u: state.mode === 'min' ? e.min : e.typ, as: !!e.as, src: state.mode === 'min' ? 'min' : 'typ' };
+  if (base && e && e.old) base.old = e.old;
+  const pr = promoFor(tid, cid);
+  if (pr && (!base || pr.u < base.u)) return { u: pr.u, as: !!pr.as, src: pr.m ? 'multi' : 'card', promo: pr, base };
+  return base;
+}
+const selTypes = () => D.types.filter(t => state.sel[t.id] != null);
+
+// ---------- избор на продукти
+function renderPicker() {
+  const q = $('#q').value.trim().toLowerCase();
+  const groups = {};
+  for (const t of D.types) if (!q || t.name.toLowerCase().includes(q)) (groups[t.group] ??= []).push(t);
+  let html = '';
+  for (const [g, list] of Object.entries(groups)) {
+    const n = list.filter(t => state.sel[t.id] != null).length;
+    const open = q || state.open[g] || (state.open[g] == null && n > 0);
+    html += `<details class="grp" data-g="${esc(g)}" ${open ? 'open' : ''}><summary>${esc(g)} ${n ? `<b>${n} избрани</b>` : ''}</summary>`;
+    for (const t of list) {
+      const on = state.sel[t.id] != null;
+      html += `<label class="row"><input type="checkbox" data-t="${t.id}" ${on ? 'checked' : ''}>
+        <span>${esc(t.name)} <button class="lnk" data-browse="${t.id}" title="Марки и конкретни продукти">продукти</button></span>
+        <span class="qty"><input type="number" min="0" step="any" inputmode="decimal" data-q="${t.id}" value="${on ? state.sel[t.id] : t.basket}" aria-label="Количество ${esc(t.name)}"><span>${t.unitLabel}</span></span></label>`;
+    }
+    html += '</details>';
+  }
+  $('#picker').innerHTML = html || '<div class="empty">Няма такъв продукт в каталога.</div>';
+  $('#picker').querySelectorAll('details.grp').forEach(d => d.addEventListener('toggle', () => { if (!q) state.open[d.dataset.g] = d.open; }));
+  $('#picker').querySelectorAll('[data-browse]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); openBrowse(b.dataset.browse); });
+  $('#picker').querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => {
+    const id = cb.dataset.t; const q = parseFloat($(`input[data-q="${id}"]`).value) || T[id].basket;
+    if (cb.checked) state.sel[id] = q; else delete state.sel[id];
+    save(); render();
+  });
+  $('#picker').querySelectorAll('input[data-q]').forEach(inp => inp.oninput = () => {
+    const id = inp.dataset.q; const v = parseFloat(inp.value);
+    if (v > 0) { state.sel[id] = v; $(`input[data-t="${id}"]`).checked = true; }
+    save(); render();
+  });
+}
+
+// ---------- настройки: режим, магазини, карти
+function renderSettings() {
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.mode === state.mode));
+  $('#storesBox').hidden = state.mode !== 'mine';
+  if (state.mode === 'mine') renderStores();
+  $('#cards').innerHTML = Object.entries(CARD_CHAINS).map(([c, name]) => {
+    const n = PR.items.filter(i => i.ch === c && i.cp != null && !(i.to && i.to < TODAY)).length;
+    return `<label class="opt"><input type="checkbox" data-card="${c}" ${state.cards[c] ? 'checked' : ''} ${n ? '' : 'disabled'}><span>Имам ${esc(name)}<small>${n ? n + ' оферти с картата за продуктите от каталога' : 'няма заредени оферти'}</small></span></label>`;
+  }).join('') + `<label class="opt"><input type="checkbox" data-card="multi" ${state.cards.multi ? 'checked' : ''}><span>Броя и „вземи 2, плати 1“<small>цената за брой се смята при покупка на 2</small></span></label>`;
+  $('#cards').querySelectorAll('input[data-card]').forEach(cb => cb.onchange = () => { state.cards[cb.dataset.card] = cb.checked; save(); render(); });
+  $('#promoSrc').textContent = PR.sources.length ? 'Офертите са от ' + PR.sources.map(s => `${CH[s.ch]?.name || s.ch} (${s.src}, ${new Date(s.fetched).toLocaleDateString('bg-BG')})`).join('; ') + '. Офертите на други вериги не се публикуват като данни.' : 'Няма заредени оферти.';
+}
+function renderStores() {
+  const st = S();
+  if (!st) { $('#storeSel').innerHTML = '<div class="empty">Зареждане на магазините…</div>'; load(`stores-${state.city}.js`).then(() => { renderStores(); render(); }); return; }
+  const f = $('#storeQ').value.trim().toLowerCase();
+  const by = {};
+  st.list.forEach((e, i) => { if (e) (by[e[0]] ??= []).push({ i, name: e[1] }); });   // празно място = магазинът няма данни днес
+  $('#storeSel').innerHTML = D.chains.filter(c => by[c.id]).map(c => {
+    const opts = by[c.id].filter(s => !f || s.name.toLowerCase().includes(f) || s.i === state.stores[c.id]).sort((a, b) => a.name.localeCompare(b.name, 'bg'));
+    return `<label><span>${esc(c.name)}</span><select data-store="${c.id}"><option value="">— типична цена (${by[c.id].length} маг.) —</option>${opts.map(s => `<option value="${s.i}" ${s.i === state.stores[c.id] ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>`;
+  }).join('');
+  $('#storeSel').querySelectorAll('select').forEach(s => s.onchange = () => { const v = s.value; if (v === '') delete state.stores[s.dataset.store]; else state.stores[s.dataset.store] = +v; save(); render(); });
+}
+
+// ---------- класиране
+function computeRows() {
+  const types = selTypes();
+  const med = {};
+  for (const t of types) med[t.id] = median(D.chains.filter(c => !c.note).map(c => cellPrice(t.id, c.id)?.u));
+  const rows = D.chains.map(c => {
+    let total = 0, est = 0, stores = 0, asN = 0, cardN = 0, cardSave = 0, old = null; const missing = [];
+    for (const t of types) {
+      const p = cellPrice(t.id, c.id); const qty = state.sel[t.id];
+      if (!p) { missing.push(t.name); if (med[t.id] != null) est += med[t.id] * qty; continue; }
+      total += p.u * qty; if (p.as) asN++; if (p.old || p.base?.old) old = p.old || p.base.old;
+      if (p.promo) { cardN++; if (p.base) cardSave += (p.base.u - p.u) * qty; }
+      const e = P()?.[t.id]?.[c.id]; if (e) stores = Math.max(stores, e.st);
+    }
+    for (const { p, q } of activeItems()) {
+      const x = itemPrice(p, c.id);
+      if (!x) { missing.push(p.name); const others = p.mem.filter(m => !D.chains[m[0]].note).map(m => m[2]); est += median(others.length ? others : p.mem.map(m => m[2])) * q; continue; }
+      total += x.price * q; stores = Math.max(stores, x.m[4]); if (x.as) asN++; if (x.promo) { cardN++; cardSave += (x.m[2] - x.price) * q; }
+    }
+    return { c, total: total + est, est, missing, stores, asN, cardN, cardSave, old };
+  }).filter(r => r.stores > 0 && r.missing.length <= Math.max(2, (types.length + activeItems().length) / 3));
+  rows.sort((a, b) => a.total - b.total);
+  return rows;
+}
+function renderRank() {
+  $('#rank').classList.toggle('mine', state.mode === 'mine');   // на телефон в „Моите магазини“ се вижда избраният магазин
+  const types = selTypes(); const its = activeItems();
+  const rows = computeRows();
+  const best = rows.find(r => !r.c.online && !r.c.note) || rows[0];
+  const worst = rows.filter(r => !r.c.online && !r.c.note).slice(-1)[0];
+  let mix = 0;
+  for (const t of types) { const v = D.chains.filter(c => !c.note).map(c => cellPrice(t.id, c.id)?.u).filter(x => x != null); if (v.length) mix += Math.min(...v) * state.sel[t.id]; }
+  for (const { p, q } of its) { const v = D.chains.filter(c => !c.note).map(c => itemPrice(p, c.id)?.price).filter(x => x != null); if (v.length) mix += Math.min(...v) * q; }
+  const nSel = types.length + its.length;
+  const city = D.cities.find(c => c.code === state.city).name;
+  $('#kpis').innerHTML = nSel ? `
+    <div class="kpi best"><small>Най-евтина кошница (магазин)</small><b>${best ? (best.missing.length ? '≈ ' : '') + eur(best.total) : '–'}</b><small>${best ? esc(best.c.name) : ''}${best && best.cardN ? ' · с карта' : ''}</small></div>
+    <div class="kpi"><small>Най-скъпа кошница (магазин)</small><b>${worst ? eur(worst.total) : '–'}</b><small>${worst ? esc(worst.c.name) + (best ? ' · +' + Math.round((worst.total / best.total - 1) * 100) + '%' : '') : ''}</small></div>
+    <div class="kpi"><small>Всеки продукт там, където е най-евтин</small><b>${eur(mix)}</b><small>${best ? 'спестявате ' + eur(best.total - mix) + ' спрямо ' + esc(best.c.name) : ''}</small></div>
+    <div class="kpi"><small>Продукти в кошницата</small><b>${nSel}</b><small>${its.length ? types.length + ' вида + ' + its.length + ' конкретни · ' : ''}${esc(city)}</small></div>` : '<div class="empty">Изберете продукти отляво.</div>';
+  const modeName = { typ: 'Типична цена', min: 'Най-ниска', mine: 'Магазин' }[state.mode];
+  $('#rank').innerHTML = !nSel ? '' : `<tr><th>Верига</th><th>Кошница</th><th>Разлика</th><th>${state.mode === 'mine' ? 'Магазин' : 'Магазини в града'}</th></tr>` + rows.map((r, i) => {
+    const notes = [];
+    if (r.missing.length) notes.push(`няма данни за: ${esc(r.missing.join(', '))} – по средна цена ${eur(r.est)}`);
+    if (r.asN) notes.push(`≈ грамажът е предположен при ${r.asN} от ${nSel}`);
+    if (r.old) notes.push(`веригата не е подала данни за последния ден – цени от ${ddmm(r.old)}`);
+    if (r.cardN) notes.push(`с карта при ${r.cardN} продукта: −${eur(r.cardSave)}`);
+    const storeCell = state.mode === 'mine' ? (state.stores[r.c.id] != null && S() ? `<span style="white-space:normal;font-size:12px">${esc(S().list[state.stores[r.c.id]]?.[1] || '')}</span>` : '<span class="u">типична</span>') : r.stores;
+    return `<tr class="${r === best ? 'best' : ''}"><td>${i + 1}. ${esc(r.c.name)}${r.c.note ? ` <span class="tag as">${esc(r.c.note)}</span>` : ''}${r.c.online ? ' <span class="tag as">онлайн</span>' : ''}</td>
+      <td>${r.missing.length ? '≈ ' : ''}${eur(r.total)}${notes.map(n => `<span class="u">${n}</span>`).join('')}</td>
+      <td>${best ? (r === best ? '—' : (r.total >= best.total ? '+' : '') + Math.round((r.total / best.total - 1) * 100) + '%') : ''}</td><td>${storeCell}</td></tr>`;
+  }).join('');
+  renderPairs(rows);
+  $('#rankNote').textContent = `Режим: ${modeName}. Ако веригата не е подала продукт, той се смята по средната цена на останалите вериги и сумата е с „≈“. Метро изисква клиентска карта, eBag е онлайн (без доставката).`;
+}
+
+// ---------- история: тенденция за клетка
+function trend(tid, cid) {
+  const h = H(); const a = h?.s[tid]?.[cid]; if (!a) return null;
+  const n = a.length; let cur = null; for (let i = n - 1; i >= 0 && cur == null; i--) cur = a[i];
+  let past = null; for (let i = Math.max(0, n - 31); i >= 0 && past == null; i--) past = a[i];
+  if (cur == null || past == null || n < 8) return null;
+  const pct = (cur / past - 1) * 100; return Math.abs(pct) >= 3 ? pct : 0;
+}
+function renderMatrix() {
+  const types = selTypes(); const p = P(); if (!p) return; const its = activeItems();
+  const has = c => types.some(t => cellPrice(t.id, c.id)) || its.some(x => itemPrice(x.p, c.id));
+  const ranked = computeRows().map(r => r.c).filter(has);
+  const extra = D.chains.filter(c => !ranked.includes(c) && has(c));
+  const allN = ranked.length + extra.length;
+  const chains = state.allChains ? ranked.concat(extra) : ranked.slice(0, 10);
+  $('#moreChains').hidden = allN <= 10;
+  $('#moreChains').textContent = state.allChains ? 'Покажи само 10-те най-евтини вериги' : `Покажи всички ${allN} вериги с данни`;
+  $('#moreChains').onclick = () => { state.allChains = !state.allChains; renderMatrix(); };
+  let m = `<tr><th>Продукт</th>${chains.map(c => `<th>${esc(c.name)}</th>`).join('')}</tr>`;
+  for (const t of types) {
+    const cells = chains.map(c => cellPrice(t.id, c.id));
+    const mn = Math.min(...cells.filter(Boolean).map(x => x.u));
+    m += `<tr><td>${esc(t.name)}<span class="u">${qfmt(state.sel[t.id])} ${t.unitLabel}</span></td>` + chains.map((c, i) => {
+      const x = cells[i]; if (!x) return `<td class="na">–</td>`;
+      const tr = trend(t.id, c.id);
+      const trTxt = tr == null || tr === 0 ? '' : `<span class="${tr > 0 ? 'tr-up' : 'tr-down'}" title="спрямо преди 30 дни">${tr > 0 ? '↑' : '↓'}${Math.abs(Math.round(tr))}%</span>`;
+      return `<td class="cell ${x.u === mn ? 'min' : ''}" tabindex="0" data-t="${t.id}" data-c="${c.id}">${eur(x.u * state.sel[t.id])}${x.as ? '<span class="tag as">≈</span>' : ''}${x.promo ? '<span class="tag pr">карта</span>' : ''}<span class="u">${eurU(x.u)}/${t.unitLabel} ${trTxt}</span></td>`;
+    }).join('') + '</tr>';
+  }
+  for (const { k, q, p: pr } of its) {
+    const cells = chains.map(c => itemPrice(pr, c.id));
+    const mn = Math.min(...cells.filter(Boolean).map(x => x.price));
+    m += `<tr><td style="white-space:normal;min-width:170px">${pr.brand ? `<span class="brand">${esc(pr.brand)}</span>` : ''}${esc(pr.name)}<span class="u">${qfmt(q)} ${countLabel(pr)} · ${sizeLabel(pr)}</span></td>` + cells.map(x => {
+      if (!x) return '<td class="na">–</td>';
+      return `<td class="cell ${x.price === mn ? 'min' : ''}" tabindex="0" data-p="${esc(k)}">${eur(x.price * q)}${x.as ? '<span class="tag as">≈</span>' : ''}${x.promo ? '<span class="tag pr">карта</span>' : ''}<span class="u">${eurU(perUnit(pr, x.price))}/${pr.unitLabel}</span></td>`;
+    }).join('') + '</tr>';
+  }
+  $('#matrix').innerHTML = types.length || its.length ? m : '';
+  $('#matrix').querySelectorAll('td.cell[data-p]').forEach(td => { td.onclick = () => openProduct(td.dataset.p); td.onkeydown = e => { if (e.key === 'Enter') openProduct(td.dataset.p); }; });
+  $('#matrix').querySelectorAll('td.cell[data-t]').forEach(td => { td.onclick = () => openCell(td.dataset.t, td.dataset.c); td.onkeydown = e => { if (e.key === 'Enter') openCell(td.dataset.t, td.dataset.c); }; });
+}
+
+// ---------- графика на кошницата във времето
+const hidden = new Set(['tmarket', 'cba', 'kome', 'hitmax']);
+function basketSeries() {
+  const h = H(); if (!h) return null;
+  const types = selTypes(); const n = h.dates.length;
+  const series = Object.fromEntries(CHART_CHAINS.map(c => [c, new Array(n).fill(null)]));
+  for (let i = 0; i < n; i++) {
+    const med = {};
+    for (const t of types) med[t.id] = median(D.chains.filter(c => !c.note).map(c => h.s[t.id]?.[c.id]?.[i]));
+    for (const c of CHART_CHAINS) {
+      let sum = 0, real = 0, ok = true;
+      for (const t of types) { let v = h.s[t.id]?.[c]?.[i]; if (v == null) v = med[t.id]; else real++; if (v == null) { ok = false; break; } sum += v * state.sel[t.id]; }
+      if (ok && types.length && real >= types.length * 0.6) series[c][i] = sum;
+    }
+  }
+  return { dates: h.dates, series };
+}
+function lineChart(box, dates, series, opts = {}) {
+  const W = Math.max(300, Math.round(box.getBoundingClientRect().width || 600)), Hh = opts.h || 260;
+  const m = { l: 52, r: 12, t: 10, b: 26 };
+  const keys = Object.keys(series).filter(k => !opts.hidden?.has(k) && series[k].some(v => v != null));
+  const vals = keys.flatMap(k => series[k].filter(v => v != null));
+  if (!vals.length || dates.length < 2) { box.innerHTML = `<div class="empty">${opts.empty || 'Няма достатъчно данни за графика.'}</div>`; return; }
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.08 || hi * 0.05 || 1; lo -= pad; hi += pad;
+  const step = (() => { const raw = (hi - lo) / 4; const p = Math.pow(10, Math.floor(Math.log10(raw))); return [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw); })();
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const x = i => m.l + (W - m.l - m.r) * i / (dates.length - 1);
+  const y = v => m.t + (Hh - m.t - m.b) * (1 - (v - lo) / (hi - lo));
+  let g = '<g class="grid axis">';
+  for (let v = lo; v <= hi + 1e-9; v += step) g += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${fmt(v, step < 1 ? 2 : 0)} €</text>`;
+  const every = Math.max(1, Math.round(dates.length / 6));
+  for (let i = 0; i < dates.length; i += every) g += `<text x="${x(i)}" y="${Hh - 6}" text-anchor="middle">${ddmm(dates[i])}</text>`;
+  g += '</g>';
+  let lines = '';
+  for (const k of keys) {
+    let d = '', pen = false;
+    series[k].forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; });
+    lines += `<path class="ln" d="${d}" style="stroke:${opts.color ? opts.color(k) : 'var(--s1)'}"/>`;
+  }
+  box.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${esc(opts.label || 'Графика')}">${g}${lines}<line class="xh" y1="${m.t}" y2="${Hh - m.b}" style="display:none"/><g class="dots"></g><rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${Hh}" fill="transparent" class="hit"/></svg><div class="tip"></div></div>`;
+  const svg = box.querySelector('svg'), tip = box.querySelector('.tip'), xh = box.querySelector('.xh'), dots = box.querySelector('.dots');
+  const move = ev => {
+    const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(dates.length - 1, Math.round((px - m.l) / (W - m.l - m.r) * (dates.length - 1))));
+    xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.style.display = '';
+    const pts = keys.map(k => ({ k, v: series[k][i] })).filter(p => p.v != null).sort((a, b) => a.v - b.v);
+    dots.innerHTML = pts.map(p => `<circle cx="${x(i)}" cy="${y(p.v)}" r="4" style="fill:${opts.color ? opts.color(p.k) : 'var(--s1)'};stroke:var(--card);stroke-width:2"/>`).join('');
+    tip.innerHTML = `<b>${ddmm(dates[i])}.${dates[i].slice(0, 4)}</b>` + pts.map(p => `<div class="r"><span><i class="sw" style="background:${opts.color ? opts.color(p.k) : 'var(--s1)'}"></i>${esc(opts.name ? opts.name(p.k) : p.k)}</span><span>${eur(p.v)}</span></div>`).join('');
+    tip.style.display = 'block';
+    const tx = (x(i) / W) * r.width; tip.style.left = Math.min(r.width - tip.offsetWidth - 4, Math.max(4, tx + 12)) + 'px'; tip.style.top = '8px';
+  };
+  const hit = box.querySelector('.hit');
+  hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
+  hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; xh.style.display = 'none'; dots.innerHTML = ''; });
+}
+function renderHistory() {
+  const box = $('#histBox'); const types = selTypes();
+  if (!types.length) { box.innerHTML = '<div class="empty">Изберете продукти.</div>'; return; }
+  const bs = basketSeries();
+  if (!bs) { box.innerHTML = '<div class="empty">Зареждане на историята…</div>'; return; }
+  box.innerHTML = `<div class="legend" id="lg"></div><div id="hc"></div><div class="note">Типична цена на същата кошница всеки ден (${ddmm(bs.dates[0])}.–${ddmm(bs.dates[bs.dates.length - 1])}.${bs.dates[bs.dates.length - 1].slice(0, 4)}, ${bs.dates.length} дни). Без цените с карта${Object.keys(state.items).length ? ' и без конкретните продукти (историята е по видове)' : ''}. Липсващ за деня продукт е по средната цена на останалите вериги. Прекъсната линия = веригата не е подала данни в КЗП за тези дни. Кликнете верига в легендата, за да я покажете или скриете.</div>
+    <details class="more" style="margin-top:6px"><summary>Таблица по седмици</summary><div class="scroll" id="ht"></div></details>`;
+  $('#lg').innerHTML = CHART_CHAINS.map(c => `<button data-c="${c}" class="${hidden.has(c) ? 'off' : ''}" aria-pressed="${!hidden.has(c)}"><i class="sw" style="background:${COLOR[c]}"></i>${esc(CH[c].name)}</button>`).join('');
+  $('#lg').querySelectorAll('button').forEach(b => b.onclick = () => { hidden.has(b.dataset.c) ? hidden.delete(b.dataset.c) : hidden.add(b.dataset.c); renderHistory(); });
+  lineChart($('#hc'), bs.dates, bs.series, { hidden, color: k => COLOR[k], name: k => CH[k].name, label: 'Цена на кошницата по вериги за 90 дни', empty: bs.dates.length < 2 ? 'Историята се натрупва: засега има данни за ' + bs.dates.length + ' ден.' : 'Няма достатъчно данни.' });
+  const idx = []; for (let i = bs.dates.length - 1; i >= 0; i -= 7) idx.unshift(i);
+  $('#ht').innerHTML = `<table><tr><th>Верига</th>${idx.map(i => `<th>${ddmm(bs.dates[i])}</th>`).join('')}</tr>${CHART_CHAINS.map(c => `<tr><td>${esc(CH[c].name)}</td>${idx.map(i => `<td>${eur(bs.series[c][i])}</td>`).join('')}</tr>`).join('')}</table>`;
+}
+
+// ---------- промоции за избраните продукти
+function renderPromos() {
+  const ids = new Set(selTypes().map(t => t.id));
+  const codes = new Set(activeItems().flatMap(({ p }) => p.mem.map(m => D.chains[m[0]].id + ':' + m[1])));
+  for (const it of PR.items) if (codes.has(it.ch + ':' + it.code)) it.t.forEach(t => ids.add(t));
+  const list = PR.items.filter(it => it.t.some(t => ids.has(t)) && !(it.to && it.to < TODAY) && (it.cp != null || it.m))
+    .sort((a, b) => (a.from > TODAY) - (b.from > TODAY) || a.u / (cellPrice(a.t.find(t => ids.has(t)), a.ch)?.u || a.u) - b.u / (cellPrice(b.t.find(t => ids.has(t)), b.ch)?.u || b.u));
+  $('#promos').innerHTML = list.length ? list.slice(0, 40).map(it => {
+    const t = T[it.t.find(x => ids.has(x))];
+    const future = it.from && it.from > TODAY;
+    return `<div class="promo"><div><b>${esc(CH[it.ch]?.name || it.ch)}</b> · ${esc(it.n)} <span class="u">${esc(t.name)} · ${it.pk ? 'за кг' : qfmt(it.q) + ' ' + t.unitLabel}${it.as ? ' (≈ грамаж)' : ''} · ${future ? 'от ' + ddmm(it.from) : 'до ' + ddmm(it.to)}</span></div>
+      <div class="p">${it.m ? '<span class="tag pr">вземи 2, плати 1</span><br>' : ''}${it.cp != null ? `<b>${eur(it.cp)}</b> <span class="tag pr">${esc(it.cn || 'карта')}</span>` : ''}${it.op ? `<br><s>${eur(it.op)}</s>` : ''}<span class="u">${eurU(it.u)}/${t.unitLabel}${it.m ? ' при 2 бр.' : ''}</span></div></div>`;
+  }).join('') + (list.length > 40 ? `<div class="note">+ още ${list.length - 40} оферти</div>` : '') : '<div class="empty">Няма оферти с карта или „2 за 1“ за избраните продукти в заредените данни.</div>';
+}
+
+// ---------- клетка: артикули, история, магазини, оферти
+function openCell(tid, cid) {
+  const t = T[tid], c = CH[cid], e = P()?.[tid]?.[cid]; const x = cellPrice(tid, cid);
+  const city = D.cities.find(z => z.code === state.city).name;
+  let html = `<h3 style="margin-top:0">${esc(t.name)} – ${esc(c.name)}, ${esc(city)}</h3>`;
+  if (e) html += `<div class="note">Типична цена: <b>${eurU(e.typ)}/${t.unitLabel}</b> · най-ниска в един магазин: <b>${eurU(e.min)}/${t.unitLabel}</b> · магазини с продукта: ${e.st}${x && x.promo ? ` · <span class="tag pr">с карта ${eurU(x.u)}/${t.unitLabel}</span>` : ''}</div>`;
+  html += '<h3>Цена за последните 90 дни</h3><div id="dh"></div><div id="dhs" class="note"></div>';
+  if (e) html += `<h3>Артикули (както са подадени в КЗП)</h3><div class="scroll"><table><tr><th>Продукт</th><th>Цена</th><th>Количество</th><th>За ${t.unitLabel}</th><th>Магазини</th></tr>
+    ${e.items.map(i => `<tr><td style="white-space:normal">${esc(i.n)}${i.pr ? '<span class="tag pr">промо</span>' : ''}${i.as ? '<span class="tag as">≈ грамаж</span>' : ''}</td>
+      <td>${eur(i.p)}${i.pr ? `<span class="u">редовна ${eur(i.rp)}</span>` : ''}</td><td>${i.pk && i.as ? '1 бр. (тегло?)' : i.pk ? 'за ' + t.unitLabel : qfmt(i.q) + ' ' + t.unitLabel}</td><td>${eurU(i.u)}</td><td>${i.s}</td></tr>`).join('')}
+    </table></div>${e.more ? `<div class="note">+ още ${e.more} продукта на по-висока цена</div>` : ''}`;
+  const offers = PR.items.filter(it => it.ch === cid && it.t.includes(tid) && !(it.to && it.to < TODAY));
+  if (offers.length) html += `<h3>Оферти от сайта на веригата</h3>` + offers.map(it => `<div class="note">${esc(it.n)} · ${it.cp != null ? `<b>${eur(it.cp)}</b> с ${esc(it.cn)}` : `<b>${eur(it.p)}</b>`}${it.m ? ' · вземи 2, плати 1' : ''}${it.op ? ` (редовна ${eur(it.op)})` : ''} · ${eurU(it.u)}/${t.unitLabel} · ${it.from > TODAY ? 'от ' + ddmm(it.from) : 'до ' + ddmm(it.to)}</div>`).join('');
+  html += '<h3>Най-евтини магазини на веригата</h3><div id="dst" class="note">Зареждане…</div>';
+  $('#dlg').dataset.view = 'cell'; $('#dlgBody').innerHTML = html; if (!$('#dlg').open) $('#dlg').showModal();
+  const h = H(); const a = h?.s[tid]?.[cid];
+  if (a) {
+    lineChart($('#dh'), h.dates, { [cid]: a }, { h: 170, color: () => 'var(--s1)', name: () => c.name, label: 'Цена за единица за 90 дни', empty: 'Историята се натрупва.' });
+    const v = a.filter(z => z != null);
+    if (v.length) { const cur = v[v.length - 1], mn = Math.min(...v), mx = Math.max(...v);
+      $('#dhs').innerHTML = `Сега ${eurU(cur)}/${t.unitLabel} · най-ниска за периода ${eurU(mn)} · най-висока ${eurU(mx)}${cur <= mn + 1e-9 && v.length > 7 ? ' · <span class="tag ok">най-ниската цена за периода</span>' : ''}`; }
+  } else $('#dh').innerHTML = '<div class="empty">Няма история.</div>';
+  load(`stores-${state.city}.js`).then(() => {
+    const st = S(); const p = st?.p[tid]; if (!p) { $('#dst').textContent = 'Няма данни по магазини.'; return; }
+    const list = Object.entries(p).map(([i, v]) => ({ i: +i, v: Math.abs(v), as: v < 0 })).filter(z => st.list[z.i]?.[0] === cid).sort((a, b) => a.v - b.v);
+    $('#dst').innerHTML = list.slice(0, 6).map(z => `${esc(st.list[z.i][1])} – <b>${eurU(z.v)}/${t.unitLabel}</b>${z.as ? ' ≈' : ''}`).join('<br>') + (list.length > 6 ? `<br>… и още ${list.length - 6} магазина, най-скъп ${eurU(list[list.length - 1].v)}/${t.unitLabel}` : '');
+  }).catch(() => { $('#dst').textContent = 'Няма данни по магазини.'; });
+}
+
+// ---------- продуктите на един вид: марки, подреждане, добавяне
+const browse = { brand: '', sort: 'unit', n: 60 };
+async function openBrowse(tid, keep) {
+  if (!keep) { browse.brand = ''; browse.sort = 'unit'; browse.n = 60; }
+  const t = T[tid]; const ti = D.types.findIndex(x => x.id === tid);
+  const dlg = $('#dlg'); dlg.dataset.view = 'browse'; dlg.dataset.type = tid;
+  if (!dlg.open) { $('#dlgBody').innerHTML = '<div class="empty">Зареждане на продуктите…</div>'; dlg.showModal(); }
+  await ensureProducts();
+  const all = PX().byType[ti] || [];
+  const bc = {}; for (const p of all) if (p.brand) bc[p.brand] = (bc[p.brand] || 0) + 1;
+  const brands = Object.entries(bc).sort((a, b) => b[1] - a[1]);
+  const list = browse.brand ? all.filter(p => p.brand === browse.brand) : all.slice();
+  const sorters = { unit: (a, b) => perUnit(a, a.min) - perUnit(b, b.min), chains: (a, b) => b.n - a.n || perUnit(a, a.min) - perUnit(b, b.min), name: (a, b) => (a.brand + ' ' + a.name).localeCompare(b.brand + ' ' + b.name, 'bg') };
+  list.sort(sorters[browse.sort]);
+  const city = D.cities.find(z => z.code === state.city).name;
+  const top = brands.slice(0, 24), rest = brands.slice(24).sort((a, b) => a[0].localeCompare(b[0], 'bg'));
+  $('#dlgBody').innerHTML = `<h3 style="margin-top:0">${esc(t.name)}: ${all.length} продукта от ${brands.length} марки (${esc(city)})</h3>
+    <div class="chips" role="group" aria-label="Марка"><button class="chip ${browse.brand ? '' : 'on'}" data-brand="">Всички <small>${all.length}</small></button>${top.map(([b, n]) => `<button class="chip ${browse.brand === b ? 'on' : ''}" data-brand="${esc(b)}">${esc(b)} <small>${n}</small></button>`).join('')}</div>
+    <div class="controls">${rest.length ? `<select id="brandMore" aria-label="Още марки"><option value="">Още ${rest.length} марки…</option>${rest.map(([b, n]) => `<option value="${esc(b)}" ${browse.brand === b ? 'selected' : ''}>${esc(b)} (${n})</option>`).join('')}</select>` : ''}
+      <label class="note" style="margin:0">Подреди: <select id="bsort"><option value="unit">най-евтин за ${t.unitLabel}</option><option value="chains">в най-много вериги</option><option value="name">по марка и име</option></select></label></div>
+    <div style="display:grid;gap:4px">${list.slice(0, browse.n).map(prodRow).join('') || '<div class="empty">Няма продукти.</div>'}</div>
+    ${list.length > browse.n ? `<button id="bmore" style="margin-top:8px">Покажи още ${Math.min(60, list.length - browse.n)} от ${list.length - browse.n}</button>` : ''}
+    <div class="note">Цената е средната за веригата в града (медиана по магазините). „+ добави“ слага точно този продукт в кошницата и го сравнява по вериги. Кликнете името за цените във всички вериги.</div>`;
+  $('#bsort').value = browse.sort;
+  $('#bsort').onchange = e => { browse.sort = e.target.value; openBrowse(tid, true); };
+  $('#dlgBody').querySelectorAll('[data-brand]').forEach(b => b.onclick = () => { browse.brand = b.dataset.brand; browse.n = 60; openBrowse(tid, true); });
+  if ($('#brandMore')) $('#brandMore').onchange = e => { browse.brand = e.target.value; browse.n = 60; openBrowse(tid, true); };
+  if ($('#bmore')) $('#bmore').onclick = () => { browse.n += 60; openBrowse(tid, true); };
+  wireProdRows($('#dlgBody'));
+}
+async function openProduct(key) {
+  await ensureProducts();
+  await load('names-kzp.js').catch(() => {});
+  const RAW = window.RAWN || {};
+  const p = prodOf(key); if (!p) return;
+  const dlg = $('#dlg'); dlg.dataset.view = 'product';
+  const on = inBasket(p);
+  const rows = p.mem.map(m => ({ m, c: D.chains[m[0]], x: itemPrice(p, D.chains[m[0]].id) })).sort((a, b) => a.x.price - b.x.price);
+  const t = D.types[p.types[0]];
+  const offers = PR.items.filter(it => p.mem.some(m => D.chains[m[0]].id === it.ch && m[1] === it.code) && !(it.to && it.to < TODAY));
+  const city = D.cities.find(z => z.code === state.city).name;
+  $('#dlgBody').innerHTML = `<h3 style="margin-top:0">${p.brand ? `<span class="brand">${esc(p.brand)}</span>` : ''}${esc(p.name)}</h3>
+    <div class="note">${esc(t.name)} · ${sizeLabel(p)} · в ${p.n} ${p.n === 1 ? 'верига' : 'вериги'} (${esc(city)})</div>
+    <div class="controls" style="margin-top:8px"><button class="add ${on ? 'on' : ''}" data-add="${esc(p.key)}">${on ? '✓ в кошницата (премахни)' : '+ добави в кошницата'}</button></div>
+    <div class="scroll"><table><tr><th>Верига</th><th>Цена</th><th>За ${p.unitLabel}</th><th>Магазини</th></tr>
+    ${rows.map(({ m, c, x }, i) => `<tr class="${i === 0 ? 'best' : ''}"><td style="white-space:normal">${esc(c.name)}<span class="u">${esc(m[7] || p.name)}</span>${RAW[m[0] + '|' + m[1]] ? `<span class="u raw" title="Името, както веригата го подава към КЗП">в КЗП: ${esc(RAW[m[0] + '|' + m[1]])}</span>` : ''}</td>
+      <td>${eur(x.price)}${x.promo ? '<span class="tag pr">карта</span>' : m[5] ? '<span class="tag pr">промо</span>' : ''}${x.as ? '<span class="tag as">≈ грамаж</span>' : ''}${m[3] > x.price + 0.004 ? `<span class="u">редовна ${eur(m[3])}</span>` : ''}</td>
+      <td>${eurU(perUnit(p, x.price))}</td><td>${m[4]}</td></tr>`).join('')}</table></div>
+    ${rows.length > 1 ? `<div class="note">Разлика между най-евтината и най-скъпата верига: <b>${eur(rows[rows.length - 1].x.price - rows[0].x.price)}</b> (${Math.round((rows[rows.length - 1].x.price / rows[0].x.price - 1) * 100)}%).</div>` : ''}
+    ${offers.length ? '<h3>Оферти от сайта на веригата</h3>' + offers.map(it => `<div class="note">${esc(CH[it.ch].name)}: ${it.cp != null ? `<b>${eur(it.cp)}</b> с ${esc(it.cn)}` : `<b>${eur(it.p)}</b>`}${it.m ? ' · вземи 2, плати 1' : ''} · ${it.from > TODAY ? 'от ' + ddmm(it.from) : 'до ' + ddmm(it.to)}</div>`).join('') : ''}
+    <div class="note">Продуктът е разпознат по марка, грамаж и вариант в имената, подадени от веригите. Под всяка верига е името на нейния артикул, изписано без съкращения, а курсивът е оригиналът от данните на КЗП. Цената е медианата по магазините на веригата в града.</div>`;
+  wireProdRows($('#dlgBody'));
+  if (!dlg.open) dlg.showModal();
+}
+
+// ---------- общо
+function render() {
+  if (!P()) return;
+  renderItems(); renderRank(); renderMatrix(); renderHistory(); renderPromos();
+  const sel = Object.keys(state.sel).length;
+  document.title = `Колко струва кошницата${sel ? ' · ' + sel + ' продукта' : ''}`;
+}
+// ---------- пазаруване в 2 магазина: най-изгодната двойка вериги за кошницата
+function bestPairs(rows) {
+  const types = selTypes(), its = activeItems();
+  const cand = rows.filter(r => !r.c.online && !r.c.note).slice(0, 14);
+  const lines = [...types.map(t => ({ name: t.name, q: state.sel[t.id], price: c => cellPrice(t.id, c.id)?.u })), ...its.map(({ p, q }) => ({ name: p.name, q, price: c => itemPrice(p, c.id)?.price }))];
+  if (cand.length < 2 || lines.length < 2) return [];
+  const med = lines.map(l => median(D.chains.filter(c => !c.note).map(c => l.price(c))));
+  const PP = cand.map(r => lines.map(l => l.price(r.c)));
+  const res = [];
+  for (let a = 0; a < cand.length; a++) for (let b = a + 1; b < cand.length; b++) {
+    let tot = 0, nA = 0, nB = 0, est = 0; const split = [];
+    lines.forEach((l, i) => {
+      const pa = PP[a][i], pb = PP[b][i];
+      if (pa == null && pb == null) { tot += (med[i] ?? 0) * l.q; est++; split.push(-1); return; }
+      if (pb == null || (pa != null && pa <= pb)) { tot += pa * l.q; nA++; split.push(0); } else { tot += pb * l.q; nB++; split.push(1); }
+    });
+    if (nA && nB) res.push({ a: cand[a].c, b: cand[b].c, tot, split, est, lines, pa: PP[a], pb: PP[b] });
+  }
+  return res.sort((x, y) => x.tot - y.tot).slice(0, 3);
+}
+function renderPairs(rows) {
+  const box = $('#pairBox'); const best = rows.find(r => !r.c.online && !r.c.note);
+  const pairs = best ? bestPairs(rows) : [];
+  if (!pairs.length) { box.innerHTML = ''; return; }
+  const top = pairs[0]; const save = best.total - top.tot;
+  const list = side => top.lines.map((l, i) => top.split[i] === side ? `<li>${esc(l.name)} <span class="u" style="display:inline">${eur((side === 0 ? top.pa[i] : top.pb[i]) * l.q)}</span></li>` : '').join('');
+  box.innerHTML = `<div class="pair"><div><small>Пазарувайте в 2 магазина</small><b>${top.est ? '≈ ' : ''}${eur(top.tot)}</b> <span>${esc(top.a.name)} + ${esc(top.b.name)}</span>
+      <div class="note" style="margin:2px 0 0">${save >= 0.5 ? `спестявате <b>${eur(save)}</b> (${Math.round(save / best.total * 100)}%) спрямо само ${esc(best.c.name)}` : `разликата спрямо само ${esc(best.c.name)} е малка (${eur(Math.max(0, save))}) – по-удобно е в един магазин`}</div></div>
+    <details class="more"><summary>Какво от кой магазин${pairs.length > 1 ? ' и други двойки' : ''}</summary>
+      <div class="pair-cols"><div><b>${esc(top.a.name)}</b><ul>${list(0)}</ul></div><div><b>${esc(top.b.name)}</b><ul>${list(1)}</ul></div></div>
+      ${pairs.slice(1).map(p => `<div class="note">${esc(p.a.name)} + ${esc(p.b.name)}: ${p.est ? '≈ ' : ''}${eur(p.tot)}</div>`).join('')}
+      <div class="note">Всеки продукт е в по-евтиния от двата магазина. Сравняват се 14-те най-евтини вериги в града, без онлайн магазини и Метро.</div></details></div>`;
+}
+
+// ---------- промоции: истински, раздути и фалшиви отстъпки
+const dl = { v: 'real', group: '', chain: '', q: '', n: 60 };
+const VERDICT = { real: 'Истински', inflated: 'Раздути', fake: 'Фалшиви', new: 'Без история' };
+function dealRow(i) {
+  const ch = D.chains[i.c]; const t = D.types[i.t] || D.types[0];
+  const size = i.pk ? 'за кг' : qfmt(i.q) + ' ' + t.unitLabel;
+  const unit = i.pk ? i.eff : i.eff / i.q;
+  const key = ch.id + ':' + i.code; const p = prodOf(key); const on = p && inBasket(p);
+  let vd = '';
+  if (i.v === 'real') vd = `<span class="vd ok">истинска −${i.re}%</span>${i.low ? ' <span class="vd ok">най-ниска цена за периода</span>' : ''}`;
+  else if (i.v === 'inflated') vd = `<span class="vd warn">обявено −${i.cl}%, реално −${Math.max(0, i.re)}%</span>`;
+  else if (i.v === 'fake') vd = `<span class="vd bad">фалшива: обявено −${i.cl}%, реално ${i.re > 0 ? '−' + i.re : '+' + (-i.re)}%</span>`;
+  else vd = `<span class="vd">обявено −${i.cl}% · няма достатъчно история</span>`;
+  if (i.long) vd += ' <span class="vd warn" title="Цената е намалена от над 30 дни – на практика това е новата редовна цена">трае над 30 дни</span>';
+  const why = i.ref != null ? `най-ниската цена през 30-те дни преди промоцията: ${eur(i.ref)}` : '';
+  const up = i.up ? ` · „старата“ цена е вдигната на ${ddmm(i.up)} от ${eur(i.upFrom)} на ${eur(i.reg)}` : '';
+  return `<div class="pr-row"><div class="nm" ${p ? `data-open="${esc(key)}" tabindex="0"` : ''}><b>${esc(ch.name)}</b> · ${esc(i.n)}
+      <span class="u">${esc(t.name)} · ${size}${i.since ? ' · в промоция от ' + ddmm(i.since) : ''}${i.as ? ' · ≈ грамаж' : ''}</span>
+      <span class="u">${vd}</span>${why ? `<span class="u">${why}${up}</span>` : ''}</div>
+    <div class="pp"><b>${eur(i.eff)}</b> <s class="u" style="display:inline">${eur(i.reg)}</s><span class="u">${eurU(unit)}/${t.unitLabel}</span>${p ? `<button class="add ${on ? 'on' : ''}" data-add="${esc(key)}">${on ? '✓ в кошницата' : '+ добави'}</button>` : ''}</div></div>`;
+}
+async function renderDeals() {
+  const box = $('#dealsBody');
+  if (!window.DEALS) { box.innerHTML = '<div class="empty">Зареждане на промоциите…</div>'; try { await load('deals.js'); } catch (e) { box.innerHTML = '<div class="empty">Няма данни за промоциите.</div>'; return; } }
+  await ensureProducts().catch(() => {});
+  const DL = window.DEALS; const c = DL.counts; const q = dl.q.trim().toLowerCase();
+  const chainsIn = [...new Set(DL.items.map(i => i.c))].map(i => D.chains[i]).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name, 'bg'));
+  let list = DL.items.filter(i => i.v === dl.v && (!dl.group || D.types[i.t]?.group === dl.group) && (!dl.chain || D.chains[i.c]?.id === dl.chain) && (!q || (i.n + ' ' + D.chains[i.c].name).toLowerCase().includes(q) || tl((i.n).toLowerCase()).includes(tl(q))));
+  const total = c.real + c.inflated + c.fake + c.new;
+  box.innerHTML = `<p class="note" style="margin-top:0">Проверени са <b>${total.toLocaleString('bg-BG')}</b> промоции към ${ddmm(DL.date)}.${DL.date.slice(0, 4)} (история ${DL.days} дни). Отстъпката се мери спрямо <b>най-ниската цена през 30-те дни преди промоцията</b>, както изисква правото на ЕС, а не спрямо „старата цена“ на етикета.</p>
+    <div class="chips" role="group" aria-label="Вид промоция">${Object.entries(VERDICT).map(([v, n]) => `<button class="chip ${dl.v === v ? 'on' : ''}" data-dv="${v}">${n} <small>${(c[v] || 0).toLocaleString('bg-BG')}</small></button>`).join('')}</div>
+    <div class="controls">
+      <select id="dGroup" aria-label="Група"><option value="">Всички групи</option>${GROUPS.map(g => `<option ${dl.group === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
+      <select id="dChain" aria-label="Верига"><option value="">Всички вериги</option>${chainsIn.map(ch => `<option value="${ch.id}" ${dl.chain === ch.id ? 'selected' : ''}>${esc(ch.name)}</option>`).join('')}</select>
+      <input id="dQ" type="search" placeholder="Търси продукт" value="${esc(dl.q)}" aria-label="Търси продукт" style="flex:1 1 180px">
+    </div>
+    <div class="note">${{ real: 'Подредени по реалната отстъпка.', inflated: 'Обявената отстъпка е поне с 10 пункта по-голяма от реалната. Често „старата“ цена е вдигната малко преди промоцията.', fake: 'Реалната отстъпка е 2% или по-малко: същата или по-ниска цена е имало през последния месец.', new: 'Продуктът е нов или няма данни за 30-те дни преди промоцията, затова не може да се провери.' }[dl.v]} Цените са медианата по магазините на веригата в страната.</div>
+    <div class="cat-grid" style="margin-top:8px">${list.slice(0, dl.n).map(dealRow).join('') || '<div class="empty">Няма такива промоции.</div>'}</div>
+    ${list.length > dl.n ? `<button id="dMore" style="margin-top:10px">Покажи още (остават ${list.length - dl.n})</button>` : ''}`;
+  box.querySelectorAll('[data-dv]').forEach(b => b.onclick = () => { dl.v = b.dataset.dv; dl.n = 60; renderDeals(); });
+  $('#dGroup').onchange = e => { dl.group = e.target.value; dl.n = 60; renderDeals(); };
+  $('#dChain').onchange = e => { dl.chain = e.target.value; dl.n = 60; renderDeals(); };
+  let dT; $('#dQ').oninput = e => { clearTimeout(dT); dT = setTimeout(() => { dl.q = e.target.value; dl.n = 60; renderDeals(); $('#dQ').focus(); }, 300); };
+  if ($('#dMore')) $('#dMore').onclick = () => { dl.n += 60; renderDeals(); };
+  wireProdRows(box);
+}
+
+// ---------- каталог: всички продукти по групи, видове и марки
+const GROUPS = [...new Set(D.types.map(t => t.group))];
+function setView(v, noScroll) {
+  cat.view = v;
+  $('main').hidden = v !== 'basket'; $('#catalog').hidden = v !== 'catalog'; $('#deals').hidden = v !== 'deals';
+  document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  if (v === 'catalog') renderCatalog(); else if (v === 'deals') renderDeals(); else render();
+  save(); if (!noScroll) window.scrollTo(0, 0);
+}
+function catBar() {
+  const n = Object.keys(state.sel).length, m = Object.keys(state.items).length;
+  $('#catBar').innerHTML = `<span>В кошницата: <b>${n}</b> вида${m ? ` и <b>${m}</b> конкретни продукта` : ''}</span><button class="primary" id="toBasket">Към кошницата →</button>`;
+  $('#toBasket').onclick = () => setView('basket');
+}
+const catSorters = {
+  chains: (a, b) => b.n - a.n || perUnit(a, a.min) - perUnit(b, b.min),
+  unit: (a, b) => perUnit(a, a.min) - perUnit(b, b.min),
+  price: (a, b) => a.min - b.min,
+  name: (a, b) => (a.brand + ' ' + a.name).localeCompare(b.brand + ' ' + b.name, 'bg'),
+};
+async function renderCatalog() {
+  catBar();
+  const box = $('#catBody');
+  if (!PX()) { box.innerHTML = '<div class="empty">Зареждане на продуктите…</div>'; await ensureProducts(); }
+  const px = PX(); const city = D.cities.find(c => c.code === state.city).name;
+  const groupTypes = g => D.types.map((t, i) => ({ t, i })).filter(x => x.t.group === g);
+  const groupList = g => [...new Set(groupTypes(g).flatMap(x => px.byType[x.i] || []))];
+  const q = cat.q.trim();
+  let html = `<div class="chips" role="group" aria-label="Група"><button class="chip ${!cat.group && q.length < 2 ? 'on' : ''}" data-cg="">Популярни</button>${GROUPS.map(g => `<button class="chip ${cat.group === g && q.length < 2 ? 'on' : ''}" data-cg="${esc(g)}">${esc(g)} <small>${groupList(g).length}</small></button>`).join('')}</div>`;
+  let list, title;
+  if (q.length >= 2) { list = matchProducts(q); title = `Резултати за „${esc(q)}“`; }
+  else if (!cat.group) {
+    html += `<div class="note" style="margin:0 0 6px">Най-разпространените продукти в ${esc(city)} (продават се в най-много вериги). Изберете група, за да видите всички ${px.list.length.toLocaleString('bg-BG')} продукта.</div>`;
+    for (const g of GROUPS) {
+      const all = groupList(g); if (!all.length) continue;
+      const top = all.slice().sort(catSorters.chains).slice(0, 6);
+      html += `<h3 class="cat-h">${esc(g)} <button class="lnk" data-cg="${esc(g)}">виж всички ${all.length} ›</button></h3><div class="cat-grid">${top.map(prodRow).join('')}</div>`;
+    }
+    box.innerHTML = html; wireCatalog(box); return;
+  } else {
+    const gt = groupTypes(cat.group);
+    html += `<div class="chips" role="group" aria-label="Вид"><button class="chip ${cat.type ? '' : 'on'}" data-ct="">Всички в групата</button>${gt.map(({ t, i }) => `<button class="chip ${cat.type === t.id ? 'on' : ''}" data-ct="${t.id}">${esc(t.name)} <small>${(px.byType[i] || []).length}</small></button>`).join('')}</div>`;
+    list = cat.type ? (px.byType[D.types.findIndex(t => t.id === cat.type)] || []).slice() : groupList(cat.group);
+    title = esc(cat.type ? T[cat.type].name : cat.group);
+  }
+  const bc = {}; for (const p of list) if (p.brand) bc[p.brand] = (bc[p.brand] || 0) + 1;
+  const brands = Object.entries(bc).sort((a, b) => b[1] - a[1]);
+  if (cat.brand && !bc[cat.brand]) cat.brand = '';
+  if (cat.brand) list = list.filter(p => p.brand === cat.brand);
+  list.sort(catSorters[cat.sort] || catSorters.chains);
+  if (brands.length > 1 && q.length < 2) html += `<div class="chips" role="group" aria-label="Марка"><button class="chip ${cat.brand ? '' : 'on'}" data-cb="">Всички марки</button>${brands.slice(0, 16).map(([b, n]) => `<button class="chip ${cat.brand === b ? 'on' : ''}" data-cb="${esc(b)}">${esc(b)} <small>${n}</small></button>`).join('')}</div>`;
+  html += `<div class="controls">
+      ${brands.length > 16 || q.length >= 2 ? `<select id="catBrand" aria-label="Марка"><option value="">Всички марки (${brands.length})</option>${brands.slice().sort((a, b) => a[0].localeCompare(b[0], 'bg')).map(([b, n]) => `<option value="${esc(b)}" ${cat.brand === b ? 'selected' : ''}>${esc(b)} (${n})</option>`).join('')}</select>` : ''}
+      <label class="note" style="margin:0">Подреди: <select id="catSort"><option value="chains">в най-много вериги</option><option value="unit">най-евтин за кг / л / бр.</option><option value="price">най-ниска цена</option><option value="name">по марка и име</option></select></label></div>
+    <h3 class="cat-h">${title}${cat.brand ? ' · ' + esc(cat.brand) : ''} <small class="note">${list.length.toLocaleString('bg-BG')} продукта</small></h3>
+    <div class="cat-grid">${list.slice(0, cat.n).map(prodRow).join('') || '<div class="empty">Няма продукти.</div>'}</div>
+    ${list.length > cat.n ? `<button id="catMore" style="margin-top:10px">Покажи още ${Math.min(60, list.length - cat.n)} (остават ${list.length - cat.n})</button>` : ''}`;
+  box.innerHTML = html;
+  $('#catSort').value = cat.sort;
+  wireCatalog(box);
+}
+function wireCatalog(box) {
+  const top = () => window.scrollTo(0, $('#catalog').offsetTop - 8);
+  box.querySelectorAll('[data-cg]').forEach(b => b.onclick = () => { cat.group = b.dataset.cg; cat.type = ''; cat.brand = ''; cat.n = 60; cat.q = ''; $('#catQ').value = ''; renderCatalog(); top(); });
+  box.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { cat.type = b.dataset.ct; cat.brand = ''; cat.n = 60; renderCatalog(); });
+  box.querySelectorAll('[data-cb]').forEach(b => b.onclick = () => { cat.brand = b.dataset.cb; cat.n = 60; renderCatalog(); });
+  if ($('#catBrand')) $('#catBrand').onchange = e => { cat.brand = e.target.value; cat.n = 60; renderCatalog(); };
+  if ($('#catSort')) $('#catSort').onchange = e => { cat.sort = e.target.value; renderCatalog(); };
+  if ($('#catMore')) $('#catMore').onclick = () => { cat.n += 60; renderCatalog(); };
+  // на телефон редовете с бутони се превъртат хоризонтално: избраният бутон да се вижда
+  box.querySelectorAll('.chips').forEach(row => { const on = row.querySelector('.chip.on'); if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 16); });
+  wireProdRows(box);
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2500); }
+
+async function init() {
+  const saved = readSaved();
+  if (!decodeState(location.hash.slice(1)) && saved) Object.assign(state, { city: saved.city || state.city, mode: saved.mode || 'typ', sel: saved.sel || state.sel, items: saved.items || {}, cards: { ...state.cards, ...(saved.cards || {}) }, stores: saved.stores || {} });
+  const s = D.stats;
+  $('#meta').textContent = `${D.chains.length} вериги · ${D.cities.length} града · ${D.types.length} вида продукти · обновява се всяка нощ`;
+  const fr = $('#fresh'); fr.textContent = D.date ? 'Цени към ' + dmy(D.date) : 'Няма дата на данните';
+  if (D.date && (Date.now() - new Date(D.date + 'T12:00:00')) / 864e5 > 3) { fr.classList.add('old'); fr.title = 'Данните са на повече от 3 дни'; }
+  $('#city').innerHTML = D.cities.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
+  $('#city').value = state.city;
+  $('#city').onchange = async e => { state.city = e.target.value; $('#catCity').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); render(); renderSearch(); };
+  $('#preset').onclick = () => { state.sel = { ...PRESET }; save(); renderPicker(); render(); };
+  $('#clear').onclick = () => { state.sel = {}; save(); renderPicker(); render(); };
+  $('#q').oninput = () => { renderPicker(); clearTimeout(searchT); searchT = setTimeout(renderSearch, 150); };
+  $('#q').onfocus = () => { ensureProducts().catch(() => {}); };
+  $('#storeQ').oninput = renderStores;
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
+  $('#openCat').onclick = () => setView('catalog');
+  $('#catCity').innerHTML = D.cities.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
+  $('#catCity').onchange = async e => { state.city = e.target.value; $('#city').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); renderCatalog(); };
+  let catT; $('#catQ').oninput = () => { clearTimeout(catT); catT = setTimeout(() => { cat.q = $('#catQ').value; cat.n = 60; cat.brand = ''; renderCatalog(); }, 200); };
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = async () => { state.mode = b.dataset.mode; save(); if (state.mode === 'mine') await load(`stores-${state.city}.js`).catch(() => {}); renderSettings(); render(); });
+  $('#share').onclick = async () => {
+    save(); const url = location.href;
+    if (navigator.share && /^https?:/.test(location.protocol)) { try { await navigator.share({ title: 'Моята кошница', url }); return; } catch (e) {} }
+    try { await navigator.clipboard.writeText(url); toast('Линкът към кошницата е копиран'); }
+    catch (e) { toast('Копирайте линка от адресната лента: ' + url.slice(0, 60) + (url.length > 60 ? '…' : '')); }
+  };
+  $('#about').innerHTML = `<p><b>Данни:</b> официалните отворени данни на КЗП (kolkostruva.bg/opendata), всеки ден за всички магазини на веригите. Цените се преизчисляват за кг, литър или брой по грамажа в името на артикула.</p>
+    <p><b>Типична цена</b> = медиана по магазините на веригата в града на най-евтиния подходящ артикул. <b>Най-ниска</b> = най-евтиният отделен магазин. <b>Моите магазини</b> = цените в избраните от вас магазини.</p>
+    <p><b>Почистване:</b> махат се счупени и повторени редове, нулеви цени, „промоции“ над редовната цена, опаковки за едро и цени, рязко различни от останалите. Двусмислено „опаковка или кг“ се решава автоматично.</p>
+    <p><b>Карти и „2 за 1“:</b> КЗП не съдържа цените с клиентска карта. Те са взети от сайтовете на Кауфланд и Лидл и се включват само ако отметнете, че имате картата.</p>
+    <p><b>Грамажи на Лидл:</b> Лидл подава повечето имена без грамаж. Част са попълнени ръчно (от lidl.bg и от същата марка в другите вериги), останалите са с „≈“.</p>`;
+  $('#quality').innerHTML = `Прочетени редове: ${s.rowsRead.toLocaleString('bg-BG')} · съпоставени с каталога: ${s.matched.toLocaleString('bg-BG')}<br>
+    Пропуснати: счупени ${s.malformed}, повторения ${s.duplicates}, нулева цена ${s.zeroPrice}, промо ≥ редовна ${s.badPromo}, опаковки за едро ${s.bulkSkipped}<br>
+    Филтрирани като вероятни грешки: ${s.outliersType} + ${s.outliersStore}<br>
+    Грамаж: предположен ${s.assumedQty.toLocaleString('bg-BG')} · ръчно попълнен ${s.overrideUsed.toLocaleString('bg-BG')} (+ ${s.overrideGuess.toLocaleString('bg-BG')} обосновани предположения) · двусмислени „опаковка или кг“ ${s.ambiguousBasis.toLocaleString('bg-BG')}`;
+  renderPicker(); renderSettings();
+  $('#catCity').value = state.city;
+  await ensureCity(); render(); if (cat.view !== 'basket') setView(cat.view, true); save();
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderHistory, 200); });
+  // инсталиране като приложение (когато страницата е отворена през http/https)
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  let deferred; addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#install').hidden = false; });
+  $('#install').onclick = async () => { if (deferred) { deferred.prompt(); deferred = null; $('#install').hidden = true; } };
+}
+init();
+</script>
+</body>
+</html>

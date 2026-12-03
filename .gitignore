@@ -1,0 +1,20 @@
+# Данните се генерират всяка нощ (GitHub Actions) и не се пазят в main
+web/data.js
+web/deals.js
+web/names-kzp.js
+web/promos.js
+web/prices-*.js
+web/stores-*.js
+web/products-*.js
+web/history-*.js
+# Състоянието (история, дневни цени, регистри) е в клона „data“
+pipeline/history/
+pipeline/cache/pd/
+pipeline/cache/chains/
+pipeline/cache/codes.json
+pipeline/cache/proper.json
+pipeline/cache/store-ids.json
+# Местни файлове
+artifact/
+update.log
+node_modules/

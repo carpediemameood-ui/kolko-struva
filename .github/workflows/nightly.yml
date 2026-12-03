@@ -1,0 +1,79 @@
+# Нощно обновяване на цените в облака – работи и когато лаптопът е изключен.
+# Сваля отворените данни на КЗП, обработва ги и публикува сайта в GitHub Pages.
+# Историята (90 дни) и регистрите се пазят в клона „data“ (винаги само последното състояние, без история на промените).
+name: Нощно обновяване на цените
+
+on:
+  schedule:
+    - cron: '30 22 * * *'   # 00:30 зимно / 01:30 лятно време в София (архивът на КЗП излиза около 00:01)
+    - cron: '30 5 * * *'    # втори опит сутринта, ако архивът е закъснял
+  workflow_dispatch:        # ръчно пускане от раздела Actions
+  push:
+    branches: [main]
+    paths: ['web/**', 'pipeline/**', '.github/**']
+
+permissions:
+  contents: write           # запис на състоянието в клона „data“
+  pages: write
+  id-token: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Състояние от предишната нощ
+        run: |
+          if git ls-remote --exit-code --heads origin data > /dev/null 2>&1; then
+            git clone -q --depth 1 --branch data "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" "$RUNNER_TEMP/state"
+            cp -r "$RUNNER_TEMP/state/pipeline/." pipeline/
+            cp -r "$RUNNER_TEMP/state/web/." web/ 2>/dev/null || true
+            echo "История: $(ls pipeline/history | wc -l) дни"
+          else
+            echo "Няма клон data – историята ще се събере от архивите на КЗП"
+          fi
+
+      - name: Обновяване на цените
+        run: bash pipeline/nightly.sh
+
+      - name: Запис на състоянието
+        if: always()
+        run: |
+          set -e
+          [ -d pipeline/history ] || exit 0
+          S="$RUNNER_TEMP/state-out"; rm -rf "$S"; mkdir -p "$S/pipeline/cache" "$S/web"
+          cp -r pipeline/history "$S/pipeline/"
+          cp -r pipeline/cache/pd "$S/pipeline/cache/"
+          [ -d pipeline/cache/chains ] && cp -r pipeline/cache/chains "$S/pipeline/cache/"
+          [ -f pipeline/cache/store-ids.json ] && cp pipeline/cache/store-ids.json "$S/pipeline/cache/"
+          cp pipeline/chains.json pipeline/cities.json "$S/pipeline/"
+          [ -f web/promos.js ] && cp web/promos.js "$S/web/"
+          cd "$S"
+          git init -q -b data
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Състояние към $(date -u +%F)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" data
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: web
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
