@@ -21,6 +21,8 @@
 <meta name="theme-color" content="#13694a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-title" content="Кошница">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -313,7 +315,7 @@
       </div>
     </div>
     <div class="card">
-      <div class="controls" style="justify-content:space-between"><h2 style="margin:0"><span class="step">2</span>Коя верига е най-евтина</h2><button id="openList" type="button">Списък за пазаруване</button></div>
+      <div class="controls" style="justify-content:space-between"><h2 style="margin:0"><span class="step">2</span>Коя верига е най-евтина</h2><span class="controls" style="margin:0"><button id="shareImg" type="button">Сподели като картинка</button><button id="openList" type="button">Списък за пазаруване</button></span></div>
       <div class="kpis" id="kpis"></div>
       <div id="pairBox"></div>
       <div class="scroll"><table id="rank"></table></div>
@@ -1161,6 +1163,53 @@ function wireCatalog(box) {
   box.querySelectorAll('.chips').forEach(row => { const on = row.querySelector('.chip.on'); if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = Math.max(0, on.offsetLeft - row.offsetLeft - 16); });
   wireProdRows(box);
 }
+// ---------- картинка за споделяне (Viber, Facebook, Instagram)
+async function shareImage() {
+  const rows = computeRows().filter(r => !r.c.online && !r.c.note).slice(0, 6);
+  if (rows.length < 2) { toast('Изберете продукти, за да има сравнение'); return; }
+  try { await Promise.all(['700 64px Onest', '600 34px Inter', '400 30px Inter'].map(f => document.fonts.load(f))); } catch (e) {}
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const col = { bg: '#f2f5f1', card: '#ffffff', ink: '#15201a', muted: '#59655d', line: '#dce3dc', accent: '#13694a', soft: '#e2f1e8', tag: '#ffd84a' };
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const fit = (text, font, max) => { g.font = font; let t = text; while (g.measureText(t).width > max && t.length > 4) t = t.slice(0, -2) + '…'; return t; };
+  g.fillStyle = col.bg; g.fillRect(0, 0, W, H); g.fillStyle = col.accent; g.fillRect(0, 0, W, 14);
+  // марка
+  rr(72, 72, 72, 72, 18); g.fillStyle = col.accent; g.fill();
+  g.save(); g.translate(72, 72); g.scale(2.25, 2.25); g.strokeStyle = '#fff'; g.lineWidth = 2.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(10, 13); g.lineTo(15, 6); g.moveTo(22, 13); g.lineTo(17, 6); g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); g.moveTo(4, 13); g.lineTo(28, 13); g.lineTo(25.3, 25.1); g.quadraticCurveTo(24.9, 27, 22.8, 27); g.lineTo(9.2, 27); g.quadraticCurveTo(7.2, 27, 6.7, 25.1); g.closePath(); g.fill();
+  g.strokeStyle = col.accent; g.lineWidth = 2; [12, 16, 20].forEach(x => { g.beginPath(); g.moveTo(x, 17.5); g.lineTo(x, 22.5); g.stroke(); }); g.restore();
+  g.fillStyle = col.ink; g.font = '600 34px Inter'; g.fillText('Колко струва кошницата', 166, 120);
+  // заглавие
+  const city = D.cities.find(z => z.code === state.city)?.name || '';
+  g.fillStyle = col.ink; g.font = '700 66px Onest'; g.fillText('Моята кошница', 72, 260); g.fillText('в ' + city, 72, 336);
+  g.fillStyle = col.muted; g.font = '400 30px Inter'; g.fillText(`${basketSize()} продукта · цени към ${ddmm(D.date)}.${D.date.slice(0, 4)} · по данни на КЗП`, 72, 392);
+  // ленти
+  const max = Math.max(...rows.map(r => r.total)), x0 = 72, bw = W - 144, top = 440, rowH = 104;
+  rows.forEach((r, i) => {
+    const y = top + i * rowH; const w = Math.max(0.42, r.total / max) * bw;
+    rr(x0, y, bw, 84, 16); g.fillStyle = col.card; g.fill();
+    rr(x0, y, w, 84, 16); g.fillStyle = i === 0 ? col.soft : '#eef1ee'; g.fill();
+    g.fillStyle = col.ink; g.font = (i === 0 ? '700 ' : '600 ') + '36px Inter'; g.fillText(fit(`${i + 1}. ${r.c.name}`, g.font, bw - 330), x0 + 28, y + 55);
+    const price = (r.missing.length ? '≈ ' : '') + eur(r.total);
+    g.font = '700 44px Onest'; const pw = g.measureText(price).width;
+    if (i === 0) { rr(x0 + bw - pw - 52, y + 11, pw + 36, 62, 8); g.fillStyle = col.tag; g.fill(); }
+    g.fillStyle = i === 0 ? '#1d1a08' : col.ink; g.fillText(price, x0 + bw - pw - 34, y + 58);
+  });
+  const best = rows[0], worst = rows[rows.length - 1], yb = top + rows.length * rowH + 24;
+  g.fillStyle = col.accent; g.font = '600 34px Inter';
+  g.fillText(`Най-евтино е в ${best.c.name} – с ${eur(worst.total - best.total)} (${Math.round((worst.total / best.total - 1) * 100)}%)`, 72, yb + 30);
+  g.fillText(`по-евтино от ${worst.c.name}.`, 72, yb + 76);
+  g.fillStyle = col.muted; g.font = '400 28px Inter'; g.fillText('Сравни своята кошница:', 72, H - 96);
+  g.fillStyle = col.ink; g.font = '600 30px Inter'; g.fillText(location.host + location.pathname.replace(/index\.html$/, ''), 72, H - 56);
+  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+  const fileObj = new File([blob], 'koshnica-' + (D.date || 'dnes') + '.png', { type: 'image/png' });
+  track('share_image', { chains: rows.length });
+  if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+    try { await navigator.share({ files: [fileObj], title: 'Моята кошница', text: 'Сравни своята кошница: ' + location.href }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileObj.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Картинката е запазена');
+}
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2500); }
 
 async function init() {
@@ -1183,6 +1232,7 @@ async function init() {
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
   $('#openCat').onclick = () => setView('catalog');
   $('#openList').onclick = () => openList();
+  $('#shareImg').onclick = () => shareImage();
   $('#catCity').innerHTML = D.cities.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
   $('#catCity').onchange = async e => { state.city = e.target.value; $('#city').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); renderCatalog(); };
   let catT; $('#catQ').oninput = () => { clearTimeout(catT); catT = setTimeout(() => { cat.q = $('#catQ').value; cat.n = 60; cat.brand = ''; renderCatalog(); }, 200); };

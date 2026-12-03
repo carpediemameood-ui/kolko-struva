@@ -1,14 +1,25 @@
 {
+  "id": "./",
   "name": "Колко струва кошницата",
   "short_name": "Кошница",
-  "description": "Сравнение на цената на кошница по вериги – по данни на КЗП, преизчислени за кг, литър и брой.",
+  "description": "Коя верига е най-евтина за твоята кошница, кои промоции са реални и как се менят цените – по официалните данни на КЗП, обновявани всяка нощ.",
   "lang": "bg",
+  "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#f2f5f1",
   "theme_color": "#13694a",
+  "categories": ["shopping", "food", "lifestyle"],
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Проверка на промоциите", "url": "./#vp", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Индекс на кошницата", "url": "./indeks/", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }
