@@ -278,6 +278,14 @@
   .raw { font-style: italic; }
   .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; display: none; z-index: 5; }
   .sr { position: absolute; left: -9999px; }
+  .secbar { max-width: 1240px; margin: 14px auto 0; padding-left: var(--gut-l); padding-right: var(--gut-r); display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .secbar::-webkit-scrollbar { display: none; }
+  .secbar button { flex: 0 0 auto; border-radius: 999px; padding: 8px 16px; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
+  .secbar button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .secbar button small { font-size: 12px; font-weight: 600; min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .secbar button.on small { background: rgba(255,255,255,.22); color: inherit; }
+  .other-sec { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); padding: 6px 0; }
+  @media (max-width: 600px) { .secbar { margin-top: 10px; } .secbar button { padding: 7px 12px; font-size: 14px; } }
   select.cp-src { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   .cp-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; max-width: 100%; }
   .cp-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -317,6 +325,7 @@
   <button data-view="catalog" role="tab" aria-selected="false"><span class="full">Каталог на продуктите</span><span class="short">Каталог</span></button>
   <button data-view="deals" role="tab" aria-selected="false"><span class="full">Проверка на промоциите</span><span class="short">Промоции</span></button>
 </nav>
+<nav class="secbar" id="secbar" role="tablist" aria-label="Раздел"></nav>
 <main>
   <aside>
     <section class="card">
@@ -438,7 +447,7 @@ function statsInit() {
   document.head.appendChild(s);
 }
 function track(name, data) { try { if (window.umami && !statsOff()) window.umami.track(name, data); } catch (e) { /* статистиката никога не спира страницата */ } }
-const basketSize = () => Object.keys(state.sel || {}).length + Object.keys(state.items || {}).length;
+const basketSize = () => selTypes().length + secItemKeys().length;   // в текущия раздел
 let statT;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (v, d = 2) => v.toLocaleString('bg-BG', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -450,18 +459,32 @@ const dmy = s => s ? ddmm(s) + '.' + s.slice(0, 4) : '';
 const median = a => { const s = a.filter(x => x != null).sort((x, y) => x - y); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
 const T = Object.fromEntries(D.types.map(t => [t.id, t]));
 const CH = Object.fromEntries(D.chains.map(c => [c.id, c]));
-const CHART_CHAINS = ['lidl', 'kaufland', 'billa', 'fantastico', 'tmarket', 'cba', 'kome', 'hitmax'];   // фиксиран цвят за всяка верига
-const COLOR = Object.fromEntries(CHART_CHAINS.map((c, i) => [c, `var(--s${i + 1})`]));
+// веригите в графиката (фиксиран цвят за всяка); в „Дрогерия и дом“ и „Бебе и деца“ – с dm и Лили вместо Коме и HIT Max
+const CHART_SETS = { food: ['lidl', 'kaufland', 'billa', 'fantastico', 'tmarket', 'cba', 'kome', 'hitmax'], other: ['lidl', 'kaufland', 'billa', 'fantastico', 'tmarket', 'cba', 'dm-balgariya', 'lilly-drogerie'] };
+let CHART_CHAINS = CHART_SETS.food.filter(c => CH[c]);
+let COLOR = Object.fromEntries(CHART_CHAINS.map((c, i) => [c, `var(--s${i + 1})`]));
+function setChartChains() { CHART_CHAINS = CHART_SETS[state.sec === 'food' ? 'food' : 'other'].filter(c => CH[c]); COLOR = Object.fromEntries(CHART_CHAINS.map((c, i) => [c, `var(--s${i + 1})`])); }
 const CARD_CHAINS = { kaufland: 'Kaufland Card XTRA', lidl: 'Lidl Plus' };
-const PRESET = { 'hlqb-bql': 0.65, 'mlqko': 2, 'kiselo': 0.8, 'sirene': 0.5, 'kashkaval': 0.4, 'maslo': 0.25, 'qica-m': 10, 'pile': 1.5, 'oriz': 1, 'zahar': 1, 'brashno': 1, 'olio': 1, 'kafe': 0.25, 'kartofi': 2, 'domati': 1, 'banani': 1, 'toaletna': 8 };
+const PRESET = { 'hlqb-bql': 0.65, 'mlqko': 2, 'kiselo': 0.8, 'sirene': 0.5, 'kashkaval': 0.4, 'maslo': 0.25, 'qica-m': 10, 'pile': 1.5, 'oriz': 1, 'zahar': 1, 'brashno': 1, 'olio': 1, 'kafe': 0.25, 'kartofi': 2, 'domati': 1, 'banani': 1 };
+// основната кошница на всеки раздел (само видовете, които ги има в данните)
+const SECS = D.sections || [{ id: 'food', name: 'Храни и напитки' }];
+const SEC_KEY = { home: 'd', baby: 'b' };
+const SEC_SHORT = { food: 'Храни', home: 'Дрогерия', baby: 'Бебе' };
+const PRESETS = Object.fromEntries(Object.entries({
+  food: PRESET,
+  home: { 'toaletna': 8, 'preparat': 0.5, 'pasta-zabi': 0.075, 'chetka': 1, 'shampoan': 0.4, 'sapun-techen': 0.5 },
+  baby: { 'bebe-mlqko': 0.8, 'bebe-kasha': 0.2, 'bebe-pyure': 0.76, 'mokri-bebe': 60, 'pasta-detska': 0.05, 'shampoan-detski': 0.3 },
+}).map(([s, p]) => [s, Object.fromEntries(Object.entries(p).filter(([id]) => T[id]))]));
+const secOfType = id => T[id]?.sec || 'food';
+const secName = s => SECS.find(x => x.id === s)?.name || '';
 const now = new Date(); const TODAY = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const cat = { view: 'basket', group: '', type: '', brand: '', sort: 'chains', n: 60, q: '' };
-const state = { city: D.cities[0].code, mode: 'typ', sel: { ...PRESET }, items: {}, cards: { kaufland: false, lidl: false, multi: false }, stores: {}, open: {} };
+const state = { city: D.cities[0].code, sec: 'food', mode: 'typ', sel: { ...PRESET }, items: {}, cards: { kaufland: false, lidl: false, multi: false }, stores: {}, open: {} };
 
 // ---------- състояние: линк > запомнено > по подразбиране
 function readSaved() { try { return JSON.parse(localStorage.getItem('kosh2') || 'null'); } catch (e) { return null; } }
 function save() {
-  try { localStorage.setItem('kosh2', JSON.stringify({ city: state.city, mode: state.mode, sel: state.sel, items: state.items, cards: state.cards, stores: state.stores })); } catch (e) {}
+  try { localStorage.setItem('kosh2', JSON.stringify({ city: state.city, sec: state.sec, mode: state.mode, sel: state.sel, items: state.items, cards: state.cards, stores: state.stores })); } catch (e) {}
   try { history.replaceState(history.state, '', '#' + encodeState()); } catch (e) {}   // пази отметката за отворен диалог
 }
 // линкът към кошницата: само латински букви, цифри и тирета (работи и в публикуваната страница)
@@ -471,6 +494,7 @@ const CARD_KEYS = ['kaufland', 'lidl', 'multi'];
 function encodeState() {
   const seg = ['c' + state.city, 'm' + MODES[state.mode], 'f' + CARD_KEYS.map(k => state.cards[k] ? 1 : 0).join('')];
   if (cat.view === 'catalog') seg.push('vk'); else if (cat.view === 'deals') seg.push('vp');
+  if (SEC_KEY[state.sec]) seg.push('x' + SEC_KEY[state.sec]);
   for (const [id, q] of Object.entries(state.sel)) { const i = D.types.findIndex(t => t.id === id); if (i >= 0) seg.push('t' + i.toString(36).padStart(2, '0') + Math.round(q * 1000).toString(36)); }
   for (const [c, s] of Object.entries(state.stores)) { const i = D.chains.findIndex(x => x.id === c); if (i >= 0 && s != null) seg.push('r' + i.toString(36).padStart(2, '0') + s.toString(36)); }
   // конкретни продукти: p<верига><дължина на кода><код><количество×1000>
@@ -493,6 +517,7 @@ function decodeState(h) {
   for (const s of segs) {
     const k = s[0], v = s.slice(1);
     if (k === 'v') cat.view = v === 'k' ? 'catalog' : v === 'p' ? 'deals' : 'basket';
+    else if (k === 'x') state.sec = Object.keys(SEC_KEY).find(s => SEC_KEY[s] === v) || 'food';
     else if (k === 'c' && D.cities.some(c => c.code === v)) state.city = v;
     else if (k === 'm') { const m = Object.keys(MODES).find(x => MODES[x] === v); if (m) state.mode = m; }
     else if (k === 'f') CARD_KEYS.forEach((c, i) => state.cards[c] = v[i] === '1');
@@ -575,7 +600,11 @@ function wireProdRows(root) {
 function toggleItem(key) {
   const p = prodOf(key); if (!p) return;
   const existing = Object.keys(state.items).find(k => prodOf(k) === p);
-  if (existing) delete state.items[existing]; else { state.items[p.key] = 1; toast('Добавено: ' + p.name); }
+  if (existing) delete state.items[existing]; else {
+    state.items[p.key] = 1;
+    if (prodSec(p) !== state.sec) { state.sec = prodSec(p); setChartChains(); renderSecbar(); renderPicker(); toast(`Добавено в „${secName(state.sec)}“: ${p.name}`); }
+    else toast('Добавено: ' + p.name);
+  }
   save(); render(); renderSearch(); if (cat.view === 'catalog') renderCatalog(); else if (cat.view === 'deals') renderDeals();
   const dlg = $('#dlg');
   if (dlg.open && dlg.dataset.view === 'browse') openBrowse(dlg.dataset.type, true);
@@ -593,7 +622,7 @@ function renderSearch() {
   wireProdRows($('#qres'));
 }
 function renderItems() {
-  const keys = Object.keys(state.items);
+  const keys = secItemKeys();
   if (!keys.length) { $('#itemsBox').innerHTML = ''; return; }
   if (!PX()) { $('#itemsBox').innerHTML = '<div class="empty">Зареждане на избраните продукти…</div>'; ensureProducts().then(() => render()).catch(() => {}); return; }
   $('#itemsBox').innerHTML = '<div style="font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 0">Конкретни продукти в кошницата</div><div class="items">' + keys.map(k => {
@@ -607,7 +636,7 @@ function renderItems() {
   $('#itemsBox').querySelectorAll('[data-iq]').forEach(inp => inp.onchange = () => { const v = parseFloat(inp.value); if (v > 0) { state.items[inp.dataset.iq] = v; save(); render(); } });
   $('#itemsBox').querySelectorAll('[data-open]').forEach(el => el.onclick = () => openProduct(el.dataset.open));
 }
-const activeItems = () => Object.entries(state.items).map(([k, q]) => ({ k, q, p: prodOf(k) })).filter(x => x.p);
+const activeItems = () => Object.entries(state.items).map(([k, q]) => ({ k, q, p: prodOf(k) })).filter(x => x.p && prodSec(x.p) === state.sec);
 
 async function ensureCity() {
   if (Object.keys(state.items).length) await ensureProducts().catch(() => {});
@@ -641,14 +670,34 @@ function cellPrice(tid, cid) {
   if (pr && (!base || pr.u < base.u)) return { u: pr.u, as: !!pr.as, src: pr.m ? 'multi' : 'card', promo: pr, base };
   return base;
 }
-const selTypes = () => D.types.filter(t => state.sel[t.id] != null);
+const selTypes = () => D.types.filter(t => state.sel[t.id] != null && (t.sec || 'food') === state.sec);
+// раздел на конкретен продукт = разделът на основния му вид
+const prodSec = p => D.types[p.types[0]]?.sec || 'food';
+const secItemKeys = (s = state.sec) => Object.keys(state.items || {}).filter(k => { const p = typeof prodOf === 'function' ? prodOf(k) : null; return p ? prodSec(p) === s : s === 'food'; });
+const secCount = s => D.types.filter(t => state.sel[t.id] != null && (t.sec || 'food') === s).length + secItemKeys(s).length;
+function renderSecbar() {
+  $('#secbar').innerHTML = SECS.map(s => { const n = secCount(s.id); return `<button type="button" role="tab" aria-selected="${s.id === state.sec}" class="${s.id === state.sec ? 'on' : ''}" data-sec="${s.id}"><span class="full">${esc(s.name)}</span><span class="short">${esc(SEC_SHORT[s.id] || s.name)}</span>${n ? `<small>${n}</small>` : ''}</button>`; }).join('');
+  $('#secbar').querySelectorAll('[data-sec]').forEach(b => b.onclick = () => setSection(b.dataset.sec));
+  $('#secbar').hidden = cat.view !== 'basket' || SECS.length < 2;
+}
+function setSection(s, quiet) {
+  if (!SECS.some(x => x.id === s)) return;
+  state.sec = s;
+  // празен раздел започва с основната си кошница (и когато е само тоалетната хартия от старата основна кошница)
+  const own = Object.keys(state.sel).filter(id => secOfType(id) === s);
+  if (!secItemKeys(s).length && (!own.length || (own.length === 1 && own[0] === 'toaletna'))) Object.assign(state.sel, PRESETS[s] || {});
+  if (!quiet) track('section', { section: s });
+  setChartChains(); save(); renderSecbar(); renderPicker(); render(); renderSearch();
+}
 
 // ---------- избор на продукти
 function renderPicker() {
   const q = $('#q').value.trim().toLowerCase();
   const groups = {};
-  for (const t of D.types) if (!q || t.name.toLowerCase().includes(q)) (groups[t.group] ??= []).push(t);
+  for (const t of D.types) if ((t.sec || 'food') === state.sec && (!q || t.name.toLowerCase().includes(q))) (groups[t.group] ??= []).push(t);
   let html = '';
+  const elsewhere = q ? SECS.filter(s => s.id !== state.sec && D.types.some(t => t.sec === s.id && t.name.toLowerCase().includes(q))) : [];
+  if (elsewhere.length) html += `<div class="other-sec">Има и в: ${elsewhere.map(s => `<button type="button" class="chip" data-go-sec="${s.id}">${esc(s.name)} ›</button>`).join('')}</div>`;
   for (const [g, list] of Object.entries(groups)) {
     const n = list.filter(t => state.sel[t.id] != null).length;
     const open = q || state.open[g] || (state.open[g] == null && n > 0);
@@ -663,6 +712,7 @@ function renderPicker() {
   }
   $('#picker').innerHTML = html || (q.length >= 2 ? '' : '<div class="empty">Няма такъв вид продукт.</div>');   // при 2+ букви резултатът е в търсенето по продукти
   $('#picker').querySelectorAll('details.grp').forEach(d => d.addEventListener('toggle', () => { if (!q) state.open[d.dataset.g] = d.open; }));
+  $('#picker').querySelectorAll('[data-go-sec]').forEach(b => b.onclick = () => setSection(b.dataset.goSec));
   $('#picker').querySelectorAll('[data-browse]').forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); openBrowse(b.dataset.browse); });
   $('#picker').querySelectorAll('input[type=checkbox]').forEach(cb => cb.onchange = () => {
     const id = cb.dataset.t; const q = parseFloat($(`input[data-q="${id}"]`).value) || T[id].basket;
@@ -1098,8 +1148,8 @@ function mbarLabel() { const b = $('#mbEdit'); b.textContent = pickerInView ? '�
 // ---------- общо
 function render() {
   if (!P()) return;
-  renderItems(); renderRank(); renderMatrix(); renderHistory(); renderPromos();
-  const sel = Object.keys(state.sel).length;
+  setChartChains(); renderItems(); renderRank(); renderMatrix(); renderHistory(); renderPromos(); renderSecbar();
+  const sel = basketSize();
   document.title = `Колко струва кошницата${sel ? ' · ' + sel + ' продукта' : ''}`;
 }
 // ---------- пазаруване в 2 магазина: най-изгодната двойка вериги за кошницата
@@ -1197,7 +1247,7 @@ const GROUPS = [...new Set(D.types.map(t => t.group))];
 function setView(v, noScroll) {
   cat.view = v; if (!noScroll) track('view', { view: v });
   $('main').hidden = v !== 'basket'; $('#catalog').hidden = v !== 'catalog'; $('#deals').hidden = v !== 'deals';
-  $('#mbar').hidden = v !== 'basket'; document.body.classList.toggle('has-mbar', v === 'basket');
+  $('#mbar').hidden = v !== 'basket'; document.body.classList.toggle('has-mbar', v === 'basket'); $('#secbar').hidden = v !== 'basket' || SECS.length < 2;
   document.querySelectorAll('.tabs button').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   if (v === 'catalog') renderCatalog(); else if (v === 'deals') renderDeals(); else render();
   save(); if (!noScroll) window.scrollTo(0, 0);
@@ -1285,7 +1335,7 @@ async function shareImage() {
   // заглавие
   const city = D.cities.find(z => z.code === state.city)?.name || '';
   g.fillStyle = col.ink; g.font = '700 66px Onest'; g.fillText('Моята кошница', 72, 260); g.fillText('в ' + city, 72, 336);
-  g.fillStyle = col.muted; g.font = '400 30px Inter'; g.fillText(`${basketSize()} продукта · цени към ${ddmm(D.date)}.${D.date.slice(0, 4)} · по данни на КЗП`, 72, 392);
+  g.fillStyle = col.muted; g.font = '400 30px Inter'; g.fillText(`${state.sec !== 'food' ? secName(state.sec) + ' · ' : ''}${basketSize()} продукта · цени към ${ddmm(D.date)}.${D.date.slice(0, 4)} · по данни на КЗП`, 72, 392);
   // ленти
   const max = Math.max(...rows.map(r => r.total)), x0 = 72, bw = W - 144, top = 440, rowH = 104;
   rows.forEach((r, i) => {
@@ -1370,7 +1420,7 @@ function cityPicker(sel) {
 async function init() {
   const saved = readSaved();
   let firstVisit = false; try { firstVisit = !saved && !location.hash.slice(1) && !localStorage.getItem('seen1'); } catch (e) {}
-  if (!decodeState(location.hash.slice(1)) && saved) Object.assign(state, { city: saved.city || state.city, mode: saved.mode || 'typ', sel: saved.sel || state.sel, items: saved.items || {}, cards: { ...state.cards, ...(saved.cards || {}) }, stores: saved.stores || {} });
+  if (!decodeState(location.hash.slice(1)) && saved) Object.assign(state, { city: saved.city || state.city, sec: SECS.some(s => s.id === saved.sec) ? saved.sec : 'food', mode: saved.mode || 'typ', sel: saved.sel || state.sel, items: saved.items || {}, cards: { ...state.cards, ...(saved.cards || {}) }, stores: saved.stores || {} });
   const s = D.stats;
   $('#meta').textContent = `${D.chains.filter(c => !c.merge).length} вериги · ${D.cities.length} населени места · ${D.types.length} вида продукти · обновява се всяка нощ`;
   const fr = $('#fresh'); fr.textContent = D.date ? 'Цени към ' + dmy(D.date) : 'Няма дата на данните';
@@ -1378,12 +1428,14 @@ async function init() {
   $('#city').innerHTML = cityOptions();
   $('#city').value = state.city;
   $('#city').onchange = async e => { state.city = e.target.value; $('#catCity').value = state.city; $('#catCity')._cpSync?.(); $('#city')._cpSync?.(); track('city', { city: D.cities.find(c => c.code === state.city)?.name }); $('#catCity').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); render(); renderSearch(); };
-  $('#preset').onclick = () => { state.sel = { ...PRESET }; save(); renderPicker(); render(); };
+  $('#preset').onclick = () => { for (const id of Object.keys(state.sel)) if (secOfType(id) === state.sec) delete state.sel[id]; Object.assign(state.sel, PRESETS[state.sec] || {}); save(); renderSecbar(); renderPicker(); render(); };
   $('#clear').onclick = () => {
     const prev = { sel: { ...state.sel }, items: { ...state.items } };
-    if (!Object.keys(prev.sel).length && !Object.keys(prev.items).length) return;
-    const redraw = () => { save(); renderPicker(); render(); renderSearch(); };
-    state.sel = {}; state.items = {}; redraw();
+    if (!basketSize()) return;
+    const redraw = () => { save(); renderSecbar(); renderPicker(); render(); renderSearch(); };
+    for (const id of Object.keys(state.sel)) if (secOfType(id) === state.sec) delete state.sel[id];
+    for (const k of secItemKeys()) delete state.items[k];
+    redraw();
     toastAction('Кошницата е изчистена', 'Отмени', () => { state.sel = prev.sel; state.items = prev.items; redraw(); });
   };
   $('#q').oninput = () => { renderPicker(); clearTimeout(searchT); searchT = setTimeout(renderSearch, 150);
@@ -1413,7 +1465,8 @@ async function init() {
     Пропуснати: счупени ${s.malformed}, повторения ${s.duplicates}, нулева цена ${s.zeroPrice}, промо ≥ редовна ${s.badPromo}, опаковки за едро ${s.bulkSkipped}<br>
     Филтрирани като вероятни грешки: ${s.outliersType} + ${s.outliersStore}<br>
     Грамаж: предположен ${s.assumedQty.toLocaleString('bg-BG')} · ръчно попълнен ${s.overrideUsed.toLocaleString('bg-BG')} (+ ${s.overrideGuess.toLocaleString('bg-BG')} обосновани предположения) · двусмислени „опаковка или кг“ ${s.ambiguousBasis.toLocaleString('bg-BG')}`;
-  renderPicker(); renderSettings();
+  if (!secCount(state.sec)) { const s = SECS.find(x => secCount(x.id)); if (s) state.sec = s.id; }   // празен раздел, а кошницата е в друг
+  setChartChains(); renderSecbar(); renderPicker(); renderSettings();
   $('#catCity').value = state.city;
   cityPicker($('#city')); cityPicker($('#catCity'));
   await ensureCity(); render(); if (cat.view !== 'basket') setView(cat.view, true); save();

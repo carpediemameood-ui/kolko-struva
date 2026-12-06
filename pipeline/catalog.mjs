@@ -20,6 +20,8 @@ const MILK_EXC = /козе|овче|биволско|шоколад|какао|�
 const KISELO_EXC = /козе|овче|биволско|плодов|гръцки|цедено|протеин|напитка|айрян|без лактоза/;
 const SIRENE_EXC = /овче|козе|биволско|смес|прясно|меко|маринов|крема|извара|рикота|моцарела|топено|пушено|с билки|чедър|ементал|гауда|фета/;
 
+// детски и бебешки стоки (името на артикула): отиват в „Бебе и деца“, а не при тези за възрастни
+const KIDS = /детск|деца|бебе|бебешк|baby|kids|(?<![a-z])kid(?![a-z])|junior|джуниър|бочко|bochko|babylove|бейбилав|pampers|памперс|bebo(?![a-z])|бебо(?![а-я])|johnson'?s baby|chicco|чико|paw patrol|пес патрул|frozen|замръзнал|disney|дисни|spider|спайдър|minions|миньон|peppa|пепа|barbie|барби|mickey|мики маус|cars(?![a-z])/;
 export const TYPES = [
   // ---------- Хляб и тестени
   { id: 'hlqb-bql', name: 'Бял хляб', group: 'Хляб и тестени', cats: [1, 2], inc: /хляб/, exc: /пълнозърн|ръжен|типов|франзел|питка|багет/, unit: 'kg', defQty: 0.5, maxQty: 1.5, basket: 0.65 },
@@ -111,15 +113,29 @@ export const TYPES = [
   { id: 'bebe-kasha', name: 'Бебешка каша', group: 'Бебешки храни', cats: [63], inc: /./, unit: 'kg', defQty: 0.2, maxQty: 1, basket: 0.2 },
   { id: 'bebe-pyure', name: 'Бебешко пюре (бурканче)', group: 'Бебешки храни', cats: [64], inc: /./, unit: 'kg', defQty: 0.19, maxQty: 1, basket: 0.19 },
   { id: 'bebe-mlqko', name: 'Адаптирано мляко', group: 'Бебешки храни', cats: [65], inc: /./, exc: /каша|пюре|бисквит|кашичка/, unit: 'kg', defQty: 0.8, maxQty: 1.2, basket: 0.8 },
-  // ---------- Домакински и козметика
-  { id: 'toaletna', name: 'Тоалетна хартия', group: 'Домакински и козметика', cats: [85], inc: /тоал|хартия/, unit: 'roll', defQty: 8, maxQty: 32, basket: 8 },
-  { id: 'preparat', name: 'Препарат за съдове', group: 'Домакински и козметика', cats: [79], inc: /препарат|съдове|fairy|medix/, exc: /таблетки|капсули|машин/, unit: 'l', defQty: 0.45, maxQty: 1.5, basket: 0.5 },
-  { id: 'pasta-zabi', name: 'Паста за зъби', group: 'Домакински и козметика', cats: [81], inc: /паста|зъб|colgate|sensodyne|aquafresh|blend|elmex|parodontax/, exc: /четка/, unit: 'l', defQty: 0.075, maxQty: 0.3, basket: 0.075 },
-  { id: 'chetka', name: 'Четка за зъби', group: 'Домакински и козметика', cats: [80], inc: /четк/, exc: /електр|глава|накрайни/, unit: 'br', defQty: 1, maxQty: 6, basket: 1 },
-  { id: 'shampoan', name: 'Шампоан', group: 'Домакински и козметика', cats: [82], inc: /шампоан|shampoo/, exc: /сух|за кучета|за котки/, unit: 'l', defQty: 0.4, maxQty: 1, basket: 0.4 },
-  { id: 'sapun', name: 'Сапун (твърд)', group: 'Домакински и козметика', cats: [83], inc: /сапун|soap/, exc: /течен|liquid|(?<![а-яa-z])(?:мл|ml)(?![а-яa-z])|пълнител/, unit: 'kg', defQty: 0.1, maxQty: 1, basket: 0.1 },
-  { id: 'sapun-techen', name: 'Течен сапун', group: 'Домакински и козметика', cats: [83], inc: /сапун|soap/, req: /течен|liquid|(?<![а-яa-z])(?:мл|ml)(?![а-яa-z])|пълнител/, unit: 'l', defQty: 0.5, maxQty: 1.5, basket: 0.5 },
-  { id: 'mokri-karpi', name: 'Мокри кърпи', group: 'Домакински и козметика', cats: [84], inc: /кърп|wipes/, unit: 'br', defQty: 60, maxQty: 600, basket: 60 },
+  // ---------- Дрогерия и дом (детските стоки са отделно – в „Бебе и деца“)
+  { id: 'toaletna', name: 'Тоалетна хартия', group: 'Дом и почистване', cats: [85], inc: /тоал|хартия/, unit: 'roll', defQty: 8, maxQty: 32, basket: 8 },
+  { id: 'preparat', name: 'Препарат за съдове', group: 'Дом и почистване', cats: [79], inc: /препарат|съдове|fairy|medix/, exc: /таблетки|капсули|машин/, unit: 'l', defQty: 0.45, maxQty: 1.5, basket: 0.5 },
+  { id: 'pasta-zabi', name: 'Паста за зъби', group: 'Грижа за зъбите', cats: [81], inc: /паста|зъб|colgate|sensodyne|aquafresh|blend|elmex|parodontax/, exc: new RegExp('четка|' + KIDS.source), unit: 'l', defQty: 0.075, maxQty: 0.3, basket: 0.075 },
+  { id: 'chetka', name: 'Четка за зъби', group: 'Грижа за зъбите', cats: [80], inc: /четк/, exc: new RegExp('електр|глава|накрайни|' + KIDS.source), unit: 'br', defQty: 1, maxQty: 6, basket: 1 },
+  { id: 'shampoan', name: 'Шампоан', group: 'Коса и тяло', cats: [82], inc: /шампоан|shampoo/, exc: new RegExp('сух|за кучета|за котки|' + KIDS.source), unit: 'l', defQty: 0.4, maxQty: 1, basket: 0.4 },
+  { id: 'sapun', name: 'Сапун (твърд)', group: 'Коса и тяло', cats: [83], inc: /сапун|soap/, exc: /течен|liquid|(?<![а-яa-z])(?:мл|ml)(?![а-яa-z])|пълнител/, unit: 'kg', defQty: 0.1, maxQty: 1, basket: 0.1 },
+  { id: 'sapun-techen', name: 'Течен сапун', group: 'Коса и тяло', cats: [83], inc: /сапун|soap/, req: /течен|liquid|(?<![а-яa-z])(?:мл|ml)(?![а-яa-z])|пълнител/, unit: 'l', defQty: 0.5, maxQty: 1.5, basket: 0.5 },
+  { id: 'mokri-karpi', name: 'Мокри кърпи', group: 'Дом и почистване', cats: [84], inc: /кърп|wipes/, exc: KIDS, unit: 'br', defQty: 60, maxQty: 600, basket: 60 },
+  // ---------- Бебе и деца: нови видове – винаги в края на списъка (номерът на вида участва в линковете)
+  { id: 'mokri-bebe', name: 'Бебешки мокри кърпи', group: 'Бебешка и детска козметика', cats: [84], inc: /кърп|wipes/, req: KIDS, unit: 'br', defQty: 60, maxQty: 600, basket: 60 },
+  { id: 'pasta-detska', name: 'Детска паста за зъби', group: 'Бебешка и детска козметика', cats: [81], inc: /паста|зъб|colgate|sensodyne|aquafresh|blend|elmex|parodontax/, req: KIDS, exc: /четка/, unit: 'l', defQty: 0.05, maxQty: 0.2, basket: 0.05 },
+  { id: 'chetka-detska', name: 'Детска четка за зъби', group: 'Бебешка и детска козметика', cats: [80], inc: /четк/, req: KIDS, exc: /електр|глава|накрайни/, unit: 'br', defQty: 1, maxQty: 6, basket: 1 },
+  { id: 'shampoan-detski', name: 'Детски шампоан', group: 'Бебешка и детска козметика', cats: [82], inc: /шампоан|shampoo/, req: KIDS, exc: /сух|за кучета|за котки/, unit: 'l', defQty: 0.3, maxQty: 1, basket: 0.3 },
 ];
+
+// раздели на сайта: всеки със своя избор, кошница и класиране
+export const SECTIONS = [
+  { id: 'food', name: 'Храни и напитки' },
+  { id: 'home', name: 'Дрогерия и дом' },
+  { id: 'baby', name: 'Бебе и деца' },
+];
+const SECTION_OF_GROUP = { 'Дом и почистване': 'home', 'Грижа за зъбите': 'home', 'Коса и тяло': 'home', 'Бебешки храни': 'baby', 'Бебешка и детска козметика': 'baby' };
+for (const t of TYPES) t.sec = SECTION_OF_GROUP[t.group] || 'food';
 
 export const UNIT_LABEL = { kg: 'кг', l: 'л', pc: 'бр.', roll: 'рол.', br: 'бр.' };

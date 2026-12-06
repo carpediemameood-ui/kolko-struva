@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CITIES, CHAINS, TYPES, UNIT_LABEL } from './catalog.mjs';
+import { CITIES, CHAINS, TYPES, UNIT_LABEL, SECTIONS } from './catalog.mjs';
 import zlib from 'node:zlib';
 import { loadOverrides, readDay, clean, aggregate, codeIndex, historyRecord, compileHistory, median, productDay } from './core.mjs';
 import { buildProducts, chainItems } from './products.mjs';
@@ -90,7 +90,8 @@ const data = {
     // търговецът по данните на КЗП (фирмата зад табелата); при слети вериги – всички фирми
     company: [prefix, ...CHAINS.filter(x => x.merge === id).map(x => x.prefix)].map(p => (p.match(/\(([^)]+)\)\s*$/) || [, p])[1].trim()).join(', '),
     ...(merge ? { merge } : {}), ...(shops[id] ? { shops: Object.fromEntries(Object.entries(shops[id]).map(([k, v]) => [k, [...v].slice(0, 6)])) } : {}) })),
-  types: TYPES.map(t => ({ id: t.id, name: t.name, group: t.group, unit: t.unit, unitLabel: UNIT_LABEL[t.unit], basket: t.basket })),
+  types: TYPES.map(t => ({ id: t.id, name: t.name, group: t.group, sec: t.sec, unit: t.unit, unitLabel: UNIT_LABEL[t.unit], basket: t.basket })),
+  sections: SECTIONS,
   stats,
 };
 fs.writeFileSync(path.join(webDir, 'data.js'), 'window.DATA = ' + JSON.stringify(data) + ';\n');
