@@ -58,6 +58,7 @@ if node promos.mjs > "$WORK/promos.log" 2>&1; then tail -1 "$WORK/promos.log"
 else log "Промоциите не са обновени, остават последните"; cp -f "$WORK/promos.prev.js" ../web/promos.js 2>/dev/null || true; fi
 node deals.mjs | tail -1 || log "Проверката на промоциите не мина"
 node product-history.mjs || log "Историята на продуктите не е обновена"
+node geocode.mjs | tail -1 || log "Координатите на магазините не са обновени"   # „Най-близо до мен“: само новите магазини, най-много 150 на нощ
 node seo.mjs || log "Страниците за търсачките не са обновени"
 
 # 4) чистене: записи по-стари от 100 дни

@@ -11,6 +11,7 @@ web/prices-*.js
 web/stores-*.js
 web/products-*.js
 web/history-*.js
+web/geo.js
 # Състоянието (история, дневни цени, регистри) е в клона „data“
 pipeline/history/
 pipeline/cache/pd/
@@ -18,6 +19,8 @@ pipeline/cache/chains/
 pipeline/cache/codes.json
 pipeline/cache/proper.json
 pipeline/cache/store-ids.json
+pipeline/cache/geo.json
+pipeline/cache/osm-shops.json
 # Местни файлове
 artifact/
 update.log

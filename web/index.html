@@ -278,6 +278,15 @@
   .raw { font-style: italic; }
   .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; display: none; z-index: 5; }
   .sr { position: absolute; left: -9999px; }
+  .near { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-size: 14px; }
+  .near.on { background: var(--accent-soft); }
+  .near .near-t { flex: 1 1 220px; min-width: 0; }
+  .near .near-t small { display: block; color: var(--muted); font-size: 12px; }
+  .near form { display: flex; gap: 6px; flex: 1 1 100%; }
+  .near form input { flex: 1 1 auto; min-width: 0; font-size: 16px; }
+  .near-list { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--muted); }
+  .near-list b { color: var(--ink); font-weight: 600; }
+  .dist { white-space: nowrap; color: var(--muted); font-size: 12px; }
   .secbar { max-width: 1240px; margin: 14px auto 0; padding-left: var(--gut-l); padding-right: var(--gut-r); display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
   .secbar::-webkit-scrollbar { display: none; }
   .secbar button { flex: 0 0 auto; border-radius: 999px; padding: 8px 16px; font-weight: 600; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
@@ -370,6 +379,7 @@
     </div>
     <div class="card">
       <div class="controls rank-h" style="justify-content:space-between"><h2 style="margin:0"><span class="step">2</span>Коя верига е най-евтина</h2><span class="controls" style="margin:0"><button id="shareImg" type="button" title="Картинка с класирането за Viber, Facebook, Instagram"><span class="full">Сподели като картинка</span><span class="short">Картинка</span></button><button id="openList" type="button" title="Списък за пазаруване с отметки"><span class="full">Списък за пазаруване</span><span class="short">Списък</span></button></span></div>
+      <div class="near" id="nearBox"></div>
       <div class="kpis" id="kpis"></div>
       <div id="pairBox"></div>
       <div class="scroll"><table id="rank"></table></div>
@@ -496,7 +506,7 @@ function encodeState() {
   if (cat.view === 'catalog') seg.push('vk'); else if (cat.view === 'deals') seg.push('vp');
   if (SEC_KEY[state.sec]) seg.push('x' + SEC_KEY[state.sec]);
   for (const [id, q] of Object.entries(state.sel)) { const i = D.types.findIndex(t => t.id === id); if (i >= 0) seg.push('t' + i.toString(36).padStart(2, '0') + Math.round(q * 1000).toString(36)); }
-  for (const [c, s] of Object.entries(state.stores)) { const i = D.chains.findIndex(x => x.id === c); if (i >= 0 && s != null) seg.push('r' + i.toString(36).padStart(2, '0') + s.toString(36)); }
+  if (!near.on) for (const [c, s] of Object.entries(state.stores)) { const i = D.chains.findIndex(x => x.id === c); if (i >= 0 && s != null) seg.push('r' + i.toString(36).padStart(2, '0') + s.toString(36)); }
   // конкретни продукти: p<верига><дължина на кода><код><количество×1000>
   for (const [k, q] of Object.entries(state.items)) { const [c, code] = k.split(':'); const i = D.chains.findIndex(x => x.id === c); if (i >= 0 && /^[A-Za-z0-9]{1,35}$/.test(code)) seg.push('q' + i.toString(36).padStart(2, '0') + code.length.toString(36) + code + Math.round(q * 1000).toString(36)); }
   return seg.join('-');
@@ -534,6 +544,64 @@ function decodeState(h) {
 
 // ---------- зареждане на файловете на града
 const loaded = {};
+// ---------- „Най-близо до мен“: местоположението остава в браузъра (не се изпраща до нас и не влиза в линка)
+const near = { on: false, lat: null, lon: null, label: '', busy: false, ask: false, msg: '' };
+const distM = (a, b, c, d) => { const R = 6371e3, r = x => x * Math.PI / 180; const x = r(d - b) * Math.cos(r((a + c) / 2)), y = r(c - a); return Math.sqrt(x * x + y * y) * R; };
+const fmtDist = (m, approx) => (approx ? '≈ ' : '') + (m < 950 ? Math.max(50, Math.round(m / 50) * 50) + ' м' : fmt(m / 1000, m < 9500 ? 1 : 0) + ' км');
+const storeGeo = idx => window.GEO?.s?.[state.city]?.[idx] || null;
+function storeDist(idx) { const g = storeGeo(idx); return g && near.on ? { m: distM(near.lat, near.lon, g[0], g[1]), approx: g[2] === 'r' } : null; }
+function renderNear() {
+  const box = $('#nearBox'); if (!box) return;
+  box.classList.toggle('on', near.on);
+  if (near.busy) { box.innerHTML = '<div class="near-t">Търся най-близките магазини…</div>'; return; }
+  if (near.on) {
+    const st = S(); const rows = Object.entries(state.stores).map(([c, i]) => ({ c: CH[c], i, d: storeDist(i) })).filter(x => x.c && x.d).sort((a, b) => a.d.m - b.d.m);
+    box.innerHTML = `<div class="near-t"><b>Най-близките магазини${near.label ? ' до ' + esc(near.label) : ''}</b><small>Класирането е по цените в най-близкия магазин на всяка верига. Разстоянието е по права линия. Адресите са известни за около 7 от 10 магазина – ако твоят липсва, избери го в „Моите магазини“.</small></div>
+      <button type="button" id="nearOff">Изключи</button>
+      <div class="near-list">${rows.slice(0, 8).map(x => `<span><b>${esc(x.c.name)}</b> ${fmtDist(x.d.m, x.d.approx)}</span>`).join('')}</div>`;
+    $('#nearOff').onclick = () => nearOff();
+    return;
+  }
+  box.innerHTML = `<div class="near-t"><b>Най-близо до теб</b><small>${near.msg ? esc(near.msg) : 'Сравни цените в магазините около теб: най-близкият магазин на всяка верига.'}</small></div>
+    <button type="button" class="primary" id="nearGo">Магазините около мен</button>
+    ${near.ask ? `<form id="nearForm"><input id="nearAddr" type="search" placeholder="Адрес или квартал, напр. Младост 1, София" aria-label="Адрес или квартал" autocomplete="street-address"><button type="submit">Търси</button></form>
+      <small class="note" style="flex:1 1 100%;margin:0">Адресът се търси в OpenStreetMap (Nominatim). Твоето местоположение не се изпраща до нас и не влиза в линка.</small>` : ''}`;
+  $('#nearGo').onclick = () => nearLocate();
+  if ($('#nearForm')) $('#nearForm').onsubmit = e => { e.preventDefault(); nearAddress($('#nearAddr').value.trim()); };
+}
+async function nearLocate() {
+  if (!navigator.geolocation) { near.ask = true; near.msg = 'Браузърът не дава местоположение – въведи адрес.'; renderNear(); return; }
+  near.busy = true; renderNear();
+  navigator.geolocation.getCurrentPosition(p => nearSet(p.coords.latitude, p.coords.longitude, ''), () => { near.busy = false; near.ask = true; near.msg = 'Без достъп до местоположението – въведи адрес или квартал.'; renderNear(); setTimeout(() => $('#nearAddr')?.focus(), 50); }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+}
+async function nearAddress(q) {
+  if (q.length < 3) return;
+  near.busy = true; renderNear();
+  const city = D.cities.find(c => c.code === state.city)?.name || '';
+  try {
+    const u = 'https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q: /,/.test(q) ? q : q + ', ' + city, format: 'jsonv2', countrycodes: 'bg', limit: '1', 'accept-language': 'bg' });
+    const j = await fetch(u).then(r => r.json());
+    if (!j[0]) { near.busy = false; near.msg = 'Не намерих този адрес. Опитай с улица и номер или квартал и град.'; renderNear(); return; }
+    nearSet(+j[0].lat, +j[0].lon, q);
+  } catch (e) { near.busy = false; near.msg = 'Търсенето на адрес не е достъпно в момента.'; renderNear(); }
+}
+async function nearSet(lat, lon, label) {
+  try { await load('geo.js'); } catch (e) { near.busy = false; near.msg = 'Координатите на магазините не са заредени.'; renderNear(); return; }
+  // населеното място: това на най-близкия магазин (по центъра на града не става – от Младост 1 по-близо е Казичене)
+  let best = null;
+  for (const c of D.cities) for (const g of Object.values(window.GEO.s?.[c.code] || {})) { const d = distM(lat, lon, g[0], g[1]); if (!best || d < best.d) best = { c, d }; }
+  if (!best || best.d > 25000) { near.busy = false; near.msg = 'Наблизо няма магазини от данните на КЗП.'; renderNear(); return; }
+  if (best && best.c.code !== state.city) { state.city = best.c.code; ['#city', '#catCity'].forEach(s => { $(s).value = state.city; $(s)._cpSync?.(); }); state.stores = {}; await ensureCity(); renderSettings(); }
+  await load(`stores-${state.city}.js`).catch(() => {});
+  const st = S(); const pick = {};
+  if (st) st.list.forEach((e, i) => { if (!e) return; const g = storeGeo(i); if (!g) return; const d = distM(lat, lon, g[0], g[1]); if (d > 15000) return; if (!pick[e[0]] || d < pick[e[0]].d) pick[e[0]] = { i, d }; });
+  if (!Object.keys(pick).length) { near.busy = false; near.msg = 'Не намерих магазини с координати наблизо.'; renderNear(); return; }
+  Object.assign(near, { on: true, lat, lon, label, busy: false, ask: false, msg: '' });
+  state.stores = Object.fromEntries(Object.entries(pick).map(([c, x]) => [c, x.i])); state.mode = 'mine';
+  track('near', { how: label ? 'address' : 'gps', stores: Object.keys(pick).length });
+  save(); renderSettings(); render();
+}
+function nearOff() { Object.assign(near, { on: false, lat: null, lon: null, label: '' }); state.stores = {}; state.mode = 'typ'; save(); renderSettings(); render(); }
 function load(src) { return loaded[src] ??= new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete loaded[src]; rej(new Error(src)); }; document.head.appendChild(s); }); }
 const P = () => (window.PRICES || {})[state.city];
 const H = () => (window.HIST || {})[state.city];
@@ -796,12 +864,14 @@ function renderRank() {
   const modeName = { typ: 'Типична цена', min: 'Най-ниска', mine: 'Магазин' }[state.mode];
   const shops = rows.filter(r => isShop(r.c)), others = rows.filter(r => !isShop(r.c));
   const rowHtml = (r, i) => {
+    const dd = state.stores[r.c.id] != null ? storeDist(state.stores[r.c.id]) : null;   // разстояние до избрания магазин (режим „около мен“)
     const notes = [];   // кратко; подробностите са в подсказката (title)
     if (r.missing.length) notes.push(`<span title="Няма данни за: ${esc(r.missing.join(', '))}. Сметнати са по средната цена на останалите вериги (${eur(r.est)}).">≈ ${r.missing.length} ${r.missing.length === 1 ? 'продукт' : 'продукта'} по средна цена</span>`);
     if (r.asN) notes.push(`<span title="Грамажът не е посочен в данните на веригата и е предположен">≈ грамаж при ${r.asN} от ${nSel}</span>`);
     if (r.old) notes.push(`<span title="Веригата не е подала данни за последния ден">цени от ${ddmm(r.old)}</span>`);
+    if (dd && near.on) notes.unshift(`<span>${fmtDist(dd.m, dd.approx)}</span>`);
     if (r.cardN) notes.push(`<span title="С клиентска карта при ${r.cardN} ${r.cardN === 1 ? 'продукт' : 'продукта'}">с карта −${eur(r.cardSave)}</span>`);
-    const storeCell = state.mode === 'mine' ? (state.stores[r.c.id] != null && S() ? `<span style="white-space:normal;font-size:12px">${esc(S().list[state.stores[r.c.id]]?.[1] || '')}</span>` : '<span class="u">типична</span>') : r.stores;
+    const storeCell = state.mode === 'mine' ? (state.stores[r.c.id] != null && S() ? `<span style="white-space:normal;font-size:12px">${esc(S().list[state.stores[r.c.id]]?.[1] || '')}</span>${dd ? `<span class="dist"> · ${fmtDist(dd.m, dd.approx)}</span>` : ''}` : '<span class="u">типична</span>') : r.stores;
     return `<tr class="${r === best ? 'best' : i == null ? 'off' : ''}"><td>${i == null ? '' : i + 1 + '. '}<span title="${esc(r.c.company ? 'Търговец по данните на КЗП: ' + r.c.company : '')}">${esc(r.c.name)}</span>${r.c.note ? ` <span class="tag as">${esc(r.c.note)}</span>` : ''}${r.c.online ? ' <span class="tag as">онлайн</span>' : ''}${r.c.shops?.[state.city] ? `<span class="u">магазини: ${esc(r.c.shops[state.city].join(', '))}</span>` : ''}${notes.length ? `<span class="u">${notes.join(' · ')}</span>` : ''}</td>
       <td>${r.missing.length ? '≈ ' : ''}${eur(r.total)}</td>
       <td>${best ? (r === best ? '—' : (r.total >= best.total ? '+' : '') + Math.round((r.total / best.total - 1) * 100) + '%') : ''}</td><td>${storeCell}</td></tr>`;
@@ -1148,7 +1218,7 @@ function mbarLabel() { const b = $('#mbEdit'); b.textContent = pickerInView ? '�
 // ---------- общо
 function render() {
   if (!P()) return;
-  setChartChains(); renderItems(); renderRank(); renderMatrix(); renderHistory(); renderPromos(); renderSecbar();
+  setChartChains(); renderNear(); renderItems(); renderRank(); renderMatrix(); renderHistory(); renderPromos(); renderSecbar();
   const sel = basketSize();
   document.title = `Колко струва кошницата${sel ? ' · ' + sel + ' продукта' : ''}`;
 }
@@ -1427,7 +1497,7 @@ async function init() {
   if (D.date && (Date.now() - new Date(D.date + 'T12:00:00')) / 864e5 > 3) { fr.classList.add('old'); fr.title = 'Данните са на повече от 3 дни'; }
   $('#city').innerHTML = cityOptions();
   $('#city').value = state.city;
-  $('#city').onchange = async e => { state.city = e.target.value; $('#catCity').value = state.city; $('#catCity')._cpSync?.(); $('#city')._cpSync?.(); track('city', { city: D.cities.find(c => c.code === state.city)?.name }); $('#catCity').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); render(); renderSearch(); };
+  $('#city').onchange = async e => { if (near.on) Object.assign(near, { on: false, lat: null, lon: null, label: '' }); state.city = e.target.value; $('#catCity').value = state.city; $('#catCity')._cpSync?.(); $('#city')._cpSync?.(); track('city', { city: D.cities.find(c => c.code === state.city)?.name }); $('#catCity').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); render(); renderSearch(); };
   $('#preset').onclick = () => { for (const id of Object.keys(state.sel)) if (secOfType(id) === state.sec) delete state.sel[id]; Object.assign(state.sel, PRESETS[state.sec] || {}); save(); renderSecbar(); renderPicker(); render(); };
   $('#clear').onclick = () => {
     const prev = { sel: { ...state.sel }, items: { ...state.items } };
@@ -1449,7 +1519,7 @@ async function init() {
   $('#catCity').innerHTML = cityOptions();
   $('#catCity').onchange = async e => { state.city = e.target.value; $('#city').value = state.city; $('#city')._cpSync?.(); $('#catCity')._cpSync?.(); state.stores = {}; save(); await ensureCity(); renderSettings(); renderCatalog(); };
   let catT; $('#catQ').oninput = () => { clearTimeout(catT); catT = setTimeout(() => { cat.q = $('#catQ').value; cat.n = 60; cat.brand = ''; renderCatalog(); }, 200); };
-  document.querySelectorAll('.seg button').forEach(b => b.onclick = async () => { state.mode = b.dataset.mode; save(); track('mode', { mode: state.mode }); if (state.mode === 'mine') await load(`stores-${state.city}.js`).catch(() => {}); renderSettings(); render(); });
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = async () => { if (near.on && b.dataset.mode !== 'mine') Object.assign(near, { on: false, lat: null, lon: null, label: '' }); state.mode = b.dataset.mode; save(); track('mode', { mode: state.mode }); if (state.mode === 'mine') await load(`stores-${state.city}.js`).catch(() => {}); renderSettings(); render(); });
   $('#share').onclick = async () => {
     save(); const url = location.href; track('share', { products: basketSize() });
     if (navigator.share && /^https?:/.test(location.protocol)) { try { await navigator.share({ title: 'Моята кошница', url }); return; } catch (e) {} }
