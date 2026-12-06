@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline';
 import { updateChains, updateCities, prefixOf } from './registry.mjs';
-import { parseLine } from './core.mjs';
+import { parseLine, NOT_A_STORE } from './core.mjs';
 import { updateSettlements } from './settlements.mjs';
 
 const dir = process.argv[2];
@@ -17,7 +17,7 @@ for (const f of files) {
   for await (const line of rl) {
     if (first) { first = false; continue; }
     const r = parseLine(line); if (r.length !== 7) continue;
-    n++; cats.add(r[4]); (stores[r[0]] ??= new Set()).add(r[1]);
+    n++; cats.add(r[4]); if (!NOT_A_STORE.test(r[1])) (stores[r[0]] ??= new Set()).add(r[1]);   // складовете не са магазини
   }
   rowCounts[p] = n; catCounts[p] = cats.size; perFileStores[p] = stores;
 }

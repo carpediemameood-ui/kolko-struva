@@ -134,7 +134,7 @@ function makeRow(t, ch, city, store, name, code, catN, price, promo, eff, ov, st
   return { chain: ch.id, city, store, name: name.replace(/\s+/g, ' ').trim(), code, type: t.id, price, promo, eff, qty: q.qty, perKg: !!q.perKg, assumed, guess: !!(ov && ov.guess), ambiguousPack, unitPrice: eff / q.qty };
 }
 
-const NOT_A_STORE = /^\s*(?:централен\s+)?склад(?:\s|$|[-,])/i;
+export const NOT_A_STORE = /^\s*(?:централен\s+)?склад(?:\s|$|[-,])/i;
 // старите дневни записи (cache/pd) на слята верига: ключът „номер|код“ минава към веригата, с която е слята
 export function remapMerged(day) {
   const to = CHAINS.map(c => (c.merge ? CHAINS.findIndex(x => x.id === c.merge) : -1));
