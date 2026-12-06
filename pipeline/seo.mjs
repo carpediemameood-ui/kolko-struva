@@ -47,7 +47,7 @@ const typeIdx = Object.fromEntries(D.types.map((t, i) => [t.id, i]));
 const calcLink = (root, segs) => root + '#' + ['c' + segs.city, ...(segs.t || []).map(([id, q]) => 't' + typeIdx[id].toString(36).padStart(2, '0') + Math.round(q * 1000).toString(36)), ...(segs.q || []).map(([ci, code, q]) => 'q' + ci.toString(36).padStart(2, '0') + code.length.toString(36) + code + Math.round(q * 1000).toString(36))].join('-');
 
 // ---------- шаблон
-const CSS_VER = 2;
+const CSS_VER = 3;
 function render({ file, title, desc, h1, lead, crumbs = [], body, jsonld = [] }) {
   const depth = file.split('/').length - 1; const root = '../'.repeat(depth);
   const url = SITE + file.replace(/index\.html$/, '');
@@ -73,7 +73,7 @@ ${UMAMI_ID ? `<script defer src="https://cloud.umami.is/script.js" data-website-
 <body>
 <header class="top"><div class="wrap bar">
   <a class="brand" href="${root}"><span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="20" height="20"><path d="M10 13l5-7M22 13l-5-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M4 13h24l-2.7 12.1A2.6 2.6 0 0 1 22.8 27H9.2a2.6 2.6 0 0 1-2.5-1.9L4 13z" fill="currentColor"/><path d="M12 17.5v5M16 17.5v5M20 17.5v5" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/></svg></span>${SITE_NAME}</a>
-  <nav aria-label="Раздели"><a href="${root}ceni/">Цени по продукти</a><a href="${root}gradove/">Градове</a><a href="${root}verigi/">Вериги</a><a href="${root}indeks/">Индекс</a><a class="cta" href="${root}">Калкулатор</a></nav>
+  <nav aria-label="Раздели"><a href="${root}ceni/">Цени по продукти</a><a href="${root}gradove/">Градове</a><a href="${root}verigi/">Вериги</a><a href="${root}indeks/">Индекс</a><a href="${root}doklad/">Промоции</a><a class="cta" href="${root}">Калкулатор</a></nav>
 </div></header>
 <main class="wrap">
   <nav class="crumbs" aria-label="Път"><a href="${root}">Начало</a>${crumbs.map((c, i) => i < crumbs.length - 1 ? ` › <a href="${root}${c.path}">${esc(c.name)}</a>` : ` › <span>${esc(c.name)}</span>`).join('')}</nav>
@@ -96,7 +96,7 @@ const pages = [];
 const table = (head, rows, cls = '') => `<div class="scroll"><table class="${cls}"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 
 // ---------- стари страници навън (за да не остават изтрити продукти)
-for (const d of ['ceni', 'gradove', 'verigi', 'produkti', 'indeks']) fs.rmSync(path.join(web, d), { recursive: true, force: true });
+for (const d of ['ceni', 'gradove', 'verigi', 'produkti', 'indeks', 'doklad']) fs.rmSync(path.join(web, d), { recursive: true, force: true });
 
 // ---------- кошница по град (днес) – като в калкулатора, режим „типична цена“
 const BASKET = Object.entries(PRESET).filter(([id]) => typeIdx[id] != null);
@@ -225,7 +225,7 @@ for (const ch of D.chains) {
     crumbs: [{ name: 'Вериги', path: 'verigi/' }, { name: ch.name, path: `verigi/${ch.id}.html` }],
     body: `<h2>Основната кошница в ${esc(ch.name)} по градове</h2>${table(['Град', 'Място', 'Кошница', 'Спрямо най-евтината', 'Магазини'], rows)}
   ${ds.length ? `<h2>Проверка на промоциите</h2><p>Промоциите на ${esc(ch.name)} към ${dmy(DL.date)}, сравнени с най-ниската цена през 30-те дни преди тях: ${Object.entries(VERD).map(([v, n]) => `${n.toLowerCase()} – <b>${cnt[v] || 0}</b>`).join(', ')}. Това е автоматично изчисление по данните, подадени от веригата към КЗП, а не установено нарушение.</p>
-  ${top.length ? table(['Продукт', 'Цена', 'Преди', 'Намаление спрямо 30-те дни преди това'], top.map(i => `<tr><th scope="row">${esc(i.n)}</th><td>${eur(i.eff)}</td><td>${eur(i.reg)}</td><td>−${i.re}%</td></tr>`)) : ''}` : ''}
+  ${top.length ? table(['Продукт', 'Цена', 'Преди', 'Намаление спрямо 30-те дни преди това (7 за бързо развалящите се)'], top.map(i => `<tr><th scope="row">${esc(i.n)}</th><td>${eur(i.eff)}</td><td>${eur(i.reg)}</td><td>−${i.re}%</td></tr>`)) : ''}` : ''}
   <p><a class="btn" href="../#vp">Всички проверени промоции</a></p>`,
   });
 }
@@ -307,6 +307,114 @@ for (const [i, slug] of prodPages) {
   <h2>По градове</h2>${table(['Град', 'Кошницата (средно за 7 дни)', 'Спрямо предходната седмица'], cityRows.map(r => `<tr><th scope="row"><a href="../gradove/${citySlug[r.c.code]}.html">${esc(r.c.name)}</a></th><td>${eur(r.a)}</td><td class="${r.w > 0 ? 'up' : r.w < 0 ? 'down' : ''}">${r.w != null ? pct(r.w) : '–'}</td></tr>`))}
   <p class="note">Кошницата: ${BASKET.map(([id, q]) => `${esc(D.types[typeIdx[id]].name.toLowerCase())} (${q} ${D.types[typeIdx[id]].unitLabel})`).join(', ')}. Еднодневни скокове от непълни данни се изглаждат.</p>`,
   });
+}
+
+// клиентската част на доклада: копиране на текста и картинка 1080×1350 за социалните мрежи (рисува се в браузъра)
+const REPORT_JS = String.raw`
+const $r = s => document.getElementById(s);
+const tr = (n, d) => { try { window.umami && window.umami.track(n, d); } catch (e) {} };
+$r('copyPress').onclick = async () => { try { await navigator.clipboard.writeText($r('press').textContent); $r('copyPress').textContent = 'Копирано ✓'; tr('report_copy'); } catch (e) { $r('copyPress').textContent = 'Маркирайте текста и го копирайте'; } };
+$r('saveImg').onclick = async () => {
+  try { await Promise.all(['700 60px Onest', '600 34px Inter', '400 28px Inter'].map(f => document.fonts.load(f))); } catch (e) {}
+  const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const col = { bg: '#f2f5f1', card: '#ffffff', ink: '#15201a', muted: '#59655d', accent: '#13694a', ok: '#13694a', warn: '#b96a00', bad: '#b3261e', tag: '#ffd84a' };
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const fmt = v => String(v).replace('.', ',') + '%';
+  g.fillStyle = col.bg; g.fillRect(0, 0, W, H); g.fillStyle = col.accent; g.fillRect(0, 0, W, 14);
+  rr(72, 64, 64, 64, 16); g.fillStyle = col.accent; g.fill();
+  g.fillStyle = '#fff'; g.font = '700 40px Onest'; g.fillText('%', 88, 110);
+  g.fillStyle = col.ink; g.font = '600 32px Inter'; g.fillText('Колко струва кошницата · проверка на промоциите', 156, 108);
+  g.fillStyle = col.ink; g.font = '700 66px Onest'; g.fillText(R.head, 72, 240);
+  g.fillStyle = col.muted; g.font = '400 30px Inter'; g.fillText('във веригите към ' + R.date + ' · по данните на КЗП', 72, 292);
+  g.fillStyle = col.ink; g.font = '600 34px Inter'; g.fillText('Колко от тях са реално намаление', 72, 380);
+  g.fillStyle = col.muted; g.font = '400 26px Inter'; g.fillText('спрямо най-ниската цена през 30-те дни преди промоцията', 72, 420); g.fillText('(за бързо развалящите се храни – 7 дни)', 72, 454);
+  const x0 = 72, bw = W - 144, y0 = 486, bh = 92; let x = x0;
+  [[R.real, col.ok], [R.inflated, col.warn], [R.fake, col.bad]].forEach(([v, cl], i) => { const w = bw * v / 100; g.fillStyle = cl; if (i === 0) { rr(x, y0, w + 16, bh, 16); g.fill(); } else g.fillRect(x, y0, w, bh); x += w; });
+  g.save(); rr(x0, y0, bw, bh, 16); g.clip(); g.restore();
+  const leg = [[col.ok, 'реално', R.real], [col.warn, 'по-малко от обявеното', R.inflated], [col.bad, 'без реално намаление', R.fake]];
+  leg.forEach(([cl, t, v], i) => { const y = 640 + i * 56; g.fillStyle = cl; rr(72, y - 30, 36, 36, 8); g.fill(); g.fillStyle = col.ink; g.font = '700 38px Onest'; g.fillText(fmt(v), 128, y); g.fillStyle = col.muted; g.font = '400 30px Inter'; g.fillText(t, 300, y); });
+  const list = (title, arr, y) => { g.fillStyle = col.ink; g.font = '600 32px Inter'; g.fillText(title, 72, y); arr.forEach(([n, v], i) => { g.fillStyle = col.ink; g.font = '400 30px Inter'; g.fillText(n, 72, y + 48 + i * 44); g.font = '700 30px Onest'; const t = fmt(v); g.fillText(t, W - 72 - g.measureText(t).width, y + 48 + i * 44); }); };
+  if (R.best.length) { list('Най-голям дял реални намаления', R.best, 856); list('Най-малък дял', R.worst, 1046); }
+  g.fillStyle = col.muted; g.font = '400 24px Inter'; g.fillText('Автоматично изчисление по цените, които веригите подават към КЗП.', 72, H - 140); g.fillText('Не е установено нарушение – валидна е цената в магазина.', 72, H - 108);
+  g.fillStyle = col.ink; g.font = '600 30px Inter'; g.fillText(R.url, 72, H - 64);
+  const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'promocii-' + R.date.split('.').reverse().join('-') + '.png'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000); tr('report_image');
+};`;
+
+// ---------- 6) доклад за промоциите (всяка седмица; страницата на текущата седмица се обновява всяка нощ)
+// Само факти от данните, които веригите сами подават към КЗП, и правилото на ЕС за намаленията (Omnibus):
+// реалното намаление се мери спрямо най-ниската цена през 30-те дни преди промоцията. Автоматично изчисление, не е установено нарушение.
+{
+  const repDir = path.join(here, 'cache', 'reports'); fs.mkdirSync(repDir, { recursive: true });
+  const isoWeek = s => { const d = new Date(s + 'T12:00:00Z'); const day = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - day + 3); const y = d.getUTCFullYear(); const w1 = new Date(Date.UTC(y, 0, 4)); return [y, 1 + Math.round(((d - w1) / 864e5 - 3 + ((w1.getUTCDay() + 6) % 7)) / 7)]; };
+  const weekRange = s => { const d = new Date(s + 'T12:00:00Z'); const day = (d.getUTCDay() + 6) % 7; const a = new Date(d - day * 864e5), b = new Date(+a + 6 * 864e5); const f = x => x.toISOString().slice(0, 10); return [f(a), f(b)]; };
+  const [wy, wn] = isoWeek(DL.date); const wk = `${wy}-w${String(wn).padStart(2, '0')}`;
+  const items = DL.items.filter(i => D.chains[i.c]);
+  const cnt = v => items.filter(i => i.v === v).length;
+  const tot = { real: cnt('real'), inflated: cnt('inflated'), fake: cnt('fake'), new: cnt('new') };
+  const checked = tot.real + tot.inflated + tot.fake;
+  const share = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+  const MIN = 30;   // вериги с по-малко проверими промоции не се сравняват (твърде малка извадка)
+  const byChain = {};
+  for (const i of items) { const c = D.chains[i.c]; const k = c.merge || c.id; const r = (byChain[k] ??= { id: k, name: (D.chains.find(x => x.id === k) || c).name, real: 0, inflated: 0, fake: 0, new: 0 }); r[i.v]++; }
+  const chains = Object.values(byChain).map(r => ({ ...r, checked: r.real + r.inflated + r.fake, share: share(r.real, r.real + r.inflated + r.fake) }));
+  const ranked = chains.filter(r => r.checked >= MIN).sort((a, b) => b.share - a.share || b.checked - a.checked);
+  const small = chains.filter(r => r.checked < MIN && r.checked > 0).sort((a, b) => a.name.localeCompare(b.name, 'bg'));
+  const typeOf = i => D.types[i.t] || D.types[0];
+  const row = i => ({ ch: D.chains[i.c].name, n: i.n, eff: i.eff, reg: i.reg, ref: i.ref, cl: i.cl, re: i.re, since: i.since, up: i.up, upFrom: i.upFrom, t: typeOf(i).name });
+  const topReal = items.filter(i => i.v === 'real' && !i.long && i.ref != null).sort((a, b) => b.re - a.re).slice(0, 10).map(row);
+  const topFake = items.filter(i => i.v === 'fake' && i.ref != null).sort((a, b) => b.cl - a.cl).slice(0, 10).map(row);
+  const raised = items.filter(i => i.up && i.v !== 'real' && i.upFrom).sort((a, b) => b.reg / b.upFrom - a.reg / a.upFrom).slice(0, 10).map(row);
+  const groups = {}; for (const i of items) { if (i.v === 'new') continue; const g = typeOf(i).group; const r = (groups[g] ??= { g, real: 0, all: 0 }); r.all++; if (i.v === 'real') r.real++; }
+  const groupRows = Object.values(groups).filter(r => r.all >= 20).map(r => ({ ...r, share: share(r.real, r.all) })).sort((a, b) => b.share - a.share);
+  const rep = { week: wk, date: DL.date, range: weekRange(DL.date), tot, checked, realShare: share(tot.real, checked), chains: ranked.map(r => ({ id: r.id, name: r.name, checked: r.checked, share: r.share, real: r.real, inflated: r.inflated, fake: r.fake })), small: small.map(r => ({ name: r.name, checked: r.checked })), topReal, topFake, raised, groups: groupRows };
+  fs.writeFileSync(path.join(repDir, wk + '.json'), JSON.stringify(rep));
+  const weeks = fs.readdirSync(repDir).filter(f => /^\d{4}-w\d{2}\.json$/.test(f)).sort().map(f => JSON.parse(fs.readFileSync(path.join(repDir, f), 'utf8')));
+  const nf = n => n.toLocaleString('bg-BG'); const p1 = v => new Intl.NumberFormat('bg-BG', { maximumFractionDigits: 1 }).format(v) + '%';
+  const prevOf = r => weeks.filter(w => w.week < r.week).slice(-1)[0];
+  const pageOf = r => {
+    const prev = prevOf(r); const diff = prev ? Math.round((r.realShare - prev.realShare) * 10) / 10 : null;
+    const head = `Проверихме ${nf(r.tot.real + r.tot.inflated + r.tot.fake + r.tot.new)} промоции`;
+    const best = r.chains.slice(0, 3), worst = r.chains.slice(-3).reverse();
+    const press = `${head} в ${nf(r.chains.length + r.small.length)} търговски вериги към ${dmy(r.date)}. При ${p1(r.realShare)} от промоциите, за които има достатъчно история (${nf(r.checked)}), цената наистина е по-ниска от най-ниската през 30-те дни преди промоцията (за бързо развалящите се храни – 7 дни), както изисква Законът за защита на потребителите по правилото на ЕС за обявяване на намаления. При ${p1(share(r.tot.inflated, r.checked))} намалението е по-малко от обявеното, а при ${p1(share(r.tot.fake, r.checked))} реално намаление спрямо предходния месец няма.` +
+      (best.length ? ` Най-голям дял реални намаления: ${best.map(c => `${c.name} (${p1(c.share)})`).join(', ')}. Най-малък: ${worst.map(c => `${c.name} (${p1(c.share)})`).join(', ')}.` : '') +
+      ` Изчислението е автоматично, по цените, които веригите сами подават към КЗП (kolkostruva.bg), и не е установяване на нарушение. Източник: „Колко струва кошницата“ – ${SITE}doklad/`;
+    const tbl = (rows, cols) => table(cols, rows);
+    const prodRows = (list, kind) => list.map(x => `<tr><th scope="row">${esc(x.n)}<span class="u">${esc(x.ch)} · ${esc(x.t)}</span></th><td>${eur(x.eff)}</td><td>${eur(x.reg)}<span class="u">обявено −${x.cl}%</span></td><td>${eur(x.ref)}</td><td>${kind === 'real' ? '<b class="down">−' + x.re + '%</b>' : (x.re > 0 ? '−' + x.re : x.re < 0 ? '+' + (-x.re) : '0') + '%'}${kind === 'up' && x.up ? `<span class="u">„старата“ цена вдигната на ${dmy(x.up)} от ${eur(x.upFrom)}</span>` : ''}</td></tr>`);
+    const cols = ['Продукт', 'Промо цена', 'Стара цена', 'Най-ниска преди промоцията', 'Реално'];
+    const bars = `<div class="vbar" role="img" aria-label="Реално ${p1(r.realShare)}, по-малко от обявеното ${p1(share(r.tot.inflated, r.checked))}, без реално намаление ${p1(share(r.tot.fake, r.checked))}"><i class="ok" style="width:${share(r.tot.real, r.checked)}%"></i><i class="warn" style="width:${share(r.tot.inflated, r.checked)}%"></i><i class="bad" style="width:${share(r.tot.fake, r.checked)}%"></i></div>
+      <div class="vleg"><span><i class="ok"></i>Реално намаление ${p1(share(r.tot.real, r.checked))}</span><span><i class="warn"></i>По-малко от обявеното ${p1(share(r.tot.inflated, r.checked))}</span><span><i class="bad"></i>Без реално намаление ${p1(share(r.tot.fake, r.checked))}</span></div>`;
+    const data = { head, date: dmy(r.date), checked: r.checked, total: r.tot.real + r.tot.inflated + r.tot.fake + r.tot.new, real: share(r.tot.real, r.checked), inflated: share(r.tot.inflated, r.checked), fake: share(r.tot.fake, r.checked), best: best.map(c => [c.name, c.share]), worst: worst.map(c => [c.name, c.share]), url: SITE.replace(/^https?:\/\//, '') + 'doklad/' };
+    return {
+      title: `${head} – колко са реални (седмица ${+r.week.slice(-2)}) | ${SITE_NAME}`,
+      desc: `${p1(r.realShare)} от промоциите във веригите са с реално намаление спрямо цените преди тях (30 дни, 7 за бързо развалящите се храни). Доклад по данните на КЗП към ${dmy(r.date)}: по вериги, най-големите реални намаления и промоциите без реално намаление.`,
+      h1: `Доклад за промоциите: седмица ${+r.week.slice(-2)} (${dmy(r.range[0]).slice(0, 5)}–${dmy(r.range[1])})`,
+      lead: `${head} във веригите към ${dmy(r.date)} и сравнихме всяка с най-ниската цена през 30-те дни преди нея (за плодове, зеленчуци, хляб, прясно месо и мляко – 7 дни), както изисква Законът за защита на потребителите.`,
+      body: `<div class="kpis"><div><small>Проверени промоции</small><b>${nf(data.total)}</b></div><div><small>С достатъчно история</small><b>${nf(r.checked)}</b></div><div><small>С реално намаление</small><b>${p1(r.realShare)}</b>${diff != null ? `<small>${diff >= 0 ? '+' : '−'}${p1(Math.abs(diff))} пункта спрямо предходната седмица</small>` : ''}</div></div>
+  ${bars}
+  <p class="note">„Реално“ – цената е поне с 5% под най-ниската през 30-те дни преди промоцията (7 дни за бързо развалящите се храни) и не е с 10+ пункта по-малко от обявеното. „По-малко от обявеното“ – обявената отстъпка е поне с 10 пункта по-голяма от реалната. „Без реално намаление“ – цената не е по-ниска от най-ниската през предходния месец. Промоции с под 10 дни история не се оценяват (${nf(r.tot.new)}).</p>
+  <h2>По вериги</h2>
+  <p>Делът на промоциите с реално намаление при веригите с поне ${MIN} проверими промоции.</p>
+  ${tbl(r.chains.map(c => `<tr><th scope="row"><a href="../verigi/${c.id}.html">${esc(c.name)}</a></th><td>${nf(c.checked)}</td><td><b>${p1(c.share)}</b></td><td>${nf(c.inflated)}</td><td>${nf(c.fake)}</td></tr>`), ['Верига', 'Проверими промоции', 'Реално намаление', 'По-малко от обявеното', 'Без реално намаление'])}
+  ${r.small.length ? `<p class="note">С по-малко от ${MIN} проверими промоции (не се сравняват): ${r.small.map(c => `${esc(c.name)} (${c.checked})`).join(', ')}.</p>` : ''}
+  ${r.groups.length ? `<h2>По групи продукти</h2>${tbl(r.groups.map(g => `<tr><th scope="row">${esc(g.g)}</th><td>${nf(g.all)}</td><td><b>${p1(g.share)}</b></td></tr>`), ['Група', 'Проверими промоции', 'Реално намаление'])}` : ''}
+  <h2>Най-големите реални намаления</h2>${tbl(prodRows(r.topReal, 'real'), cols)}
+  <h2>Голяма обявена отстъпка, но без реално намаление</h2><p>Цената в промоцията не е по-ниска от най-ниската цена на същия продукт през 30-те (за бързо развалящите се – 7-те) дни преди промоцията.</p>${tbl(prodRows(r.topFake, 'fake'), cols)}
+  ${r.raised.length ? `<h2>„Старата“ цена е вдигната малко преди промоцията</h2>${tbl(prodRows(r.raised, 'up'), cols)}` : ''}
+  <h2>За медиите и социалните мрежи</h2>
+  <div class="press" id="press">${esc(press)}</div>
+  <p><button type="button" class="btn" id="copyPress">Копирай текста</button><button type="button" class="btn" id="saveImg">Изтегли картинка за социалните мрежи</button></p>
+  <p class="note">Текстът и картинката могат да се използват свободно с посочване на източника. Данните: цените, които веригите сами подават всеки ден към Комисията за защита на потребителите (отворени данни на kolkostruva.bg), медиана по магазините на веригата в страната. Изчислението е автоматично и не е установяване на нарушение – валидна е цената в магазина. <a href="../pravna-informatsiya.html#promotsii">Как се проверява</a> · <a href="../#vp">Всички проверени промоции</a></p>
+  ${weeks.length > 1 ? `<h2>Предишни доклади</h2><ul>${weeks.filter(w => w.week !== r.week).reverse().map(w => `<li><a href="${w.week}.html">Седмица ${+w.week.slice(-2)} (${dmy(w.range[0]).slice(0, 5)}–${dmy(w.range[1])}): ${p1(w.realShare)} реални</a></li>`).join('')}</ul>` : ''}
+  <script>const R=${JSON.stringify(data)};${REPORT_JS}</script>`,
+    };
+  };
+  for (const r of weeks) {
+    const pg = pageOf(r); const latest = r.week === wk;
+    for (const file of latest ? ['doklad/index.html', `doklad/${r.week}.html`] : [`doklad/${r.week}.html`])
+      render({ file, title: pg.title, desc: pg.desc, h1: pg.h1, lead: pg.lead, crumbs: [{ name: 'Доклад за промоциите', path: 'doklad/' }], body: pg.body });
+  }
 }
 
 // ---------- карта на сайта

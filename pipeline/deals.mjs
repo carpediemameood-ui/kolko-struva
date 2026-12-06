@@ -24,6 +24,9 @@ const days = files.map(f => remapMerged(JSON.parse(zlib.gunzipSync(fs.readFileSy
 const T = days.length - 1, today = days[T];
 const { codes } = JSON.parse(fs.readFileSync(path.join(here, 'cache', 'codes.json'), 'utf8'));
 const typeIdx = Object.fromEntries(TYPES.map((t, i) => [t.id, i]));
+// бързо развалящи се стоки: плодове и зеленчуци, хляб и тестени, прясно месо и риба, прясно и кисело мляко, извара
+const PERISHABLE = new Set([...TYPES.filter(t => ['Плодове и зеленчуци', 'Хляб и тестени', 'Месо и риба'].includes(t.group)).map(t => t.id),
+  'mlqko', 'mlqko-3', 'mlqko-15', 'kiselo', 'kiselo-2', 'kiselo-36', 'izvara']);
 
 const items = []; const cnt = { real: 0, inflated: 0, fake: 0, new: 0 };
 for (const [key, v] of Object.entries(today)) {
@@ -35,14 +38,15 @@ for (const [key, v] of Object.entries(today)) {
   let s = T;
   for (let i = T - 1, gap = 0; i >= 0; i--) { const d = days[i][key]; if (!d) { if (++gap > 3) break; continue; } if (d[2] >= 0.5) { s = i; gap = 0; } else break; }
   const startKnown = s > 0;
-  // 30 дни преди началото
-  const prior = []; for (let i = Math.max(0, s - 30); i < s; i++) if (days[i][key]) prior.push(days[i][key]);
   const [chainIdx, code] = key.split('|');
   const ch = CHAINS[+chainIdx]; if (!ch) continue;
   const info = codes[ch.id + '|' + code]; if (!info) continue;
-  const it = { c: +chainIdx, code, n: info.dn || info.n, t: typeIdx[info.t[0]], q: info.q, pk: info.pk, as: info.as, reg, eff, st: stores, since: startKnown ? dates[s] : null, cl: +(claimed * 100).toFixed(0) };
+  // 30 дни преди началото; за бързо развалящите се стоки – 7 дни (чл. 15а от Закона за защита на потребителите)
+  const W = info.t.some(t => PERISHABLE.has(t)) ? 7 : 30;
+  const prior = []; for (let i = Math.max(0, s - W); i < s; i++) if (days[i][key]) prior.push(days[i][key]);
+  const it = { c: +chainIdx, code, n: info.dn || info.n, t: typeIdx[info.t[0]], q: info.q, pk: info.pk, as: info.as, reg, eff, st: stores, since: startKnown ? dates[s] : null, cl: +(claimed * 100).toFixed(0), ...(W === 7 ? { w: 7 } : {}) };
   if (startKnown && (new Date(dates[T]) - new Date(dates[s])) / 864e5 > 30) it.long = 1;   // „промоция“ от над 30 дни = по-скоро новата редовна цена
-  if (prior.length < 10) { it.v = 'new'; cnt.new++; items.push(it); continue; }
+  if (prior.length < (W === 7 ? 4 : 10)) { it.v = 'new'; cnt.new++; items.push(it); continue; }
   const ref = Math.min(...prior.map(p => p[1]));                     // най-ниската платима цена за 30 дни
   const regPrior = median(prior.map(p => p[0]));
   const real = 1 - eff / ref;

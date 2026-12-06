@@ -79,6 +79,7 @@ jobs:
           [ -d pipeline/cache/chains ] && cp -r pipeline/cache/chains "$S/pipeline/cache/"
           [ -f pipeline/cache/store-ids.json ] && cp pipeline/cache/store-ids.json "$S/pipeline/cache/"
           [ -f pipeline/cache/geo.json ] && cp pipeline/cache/geo.json "$S/pipeline/cache/"
+          [ -d pipeline/cache/reports ] && cp -r pipeline/cache/reports "$S/pipeline/cache/"
           cp pipeline/chains.json pipeline/cities.json "$S/pipeline/"
           [ -f web/promos.js ] && cp web/promos.js "$S/web/"
           cd "$S"

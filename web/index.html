@@ -327,7 +327,7 @@
     </div>
   </div>
   <div class="sub meta" id="meta"></div>
-  <nav class="sitenav" aria-label="Разгледай"><a href="indeks/">Индекс на кошницата</a><a href="ceni/">Цени по продукти</a><a href="gradove/">Градове</a><a href="verigi/">Вериги</a></nav>
+  <nav class="sitenav" aria-label="Разгледай"><a href="indeks/">Индекс на кошницата</a><a href="doklad/">Доклад за промоциите</a><a href="ceni/">Цени по продукти</a><a href="gradove/">Градове</a><a href="verigi/">Вериги</a></nav>
 </header>
 <nav class="tabs" role="tablist" aria-label="Изглед">
   <button data-view="basket" class="on" role="tab" aria-selected="true">Кошница</button>
@@ -1265,12 +1265,12 @@ function dealRow(i) {
   const unit = i.pk ? i.eff : i.eff / i.q;
   const key = ch.id + ':' + i.code; const p = prodOf(key); const on = p && inBasket(p);
   let vd = '';
-  if (i.v === 'real') vd = `<span class="vd ok">реално −${i.re}% спрямо 30-те дни преди това</span>${i.low ? ' <span class="vd ok">най-ниска цена за периода</span>' : ''}`;
-  else if (i.v === 'inflated') vd = `<span class="vd warn">обявено −${i.cl}%, спрямо 30-те дни преди това −${Math.max(0, i.re)}%</span>`;
-  else if (i.v === 'fake') vd = `<span class="vd bad">обявено −${i.cl}%, спрямо 30-те дни преди това ${i.re > 0 ? '−' + i.re : i.re < 0 ? '+' + (-i.re) : '0'}%</span>`;
+  if (i.v === 'real') vd = `<span class="vd ok">реално −${i.re}% спрямо ${i.w || 30}-те дни преди това</span>${i.low ? ' <span class="vd ok">най-ниска цена за периода</span>' : ''}`;
+  else if (i.v === 'inflated') vd = `<span class="vd warn">обявено −${i.cl}%, спрямо ${i.w || 30}-те дни преди това −${Math.max(0, i.re)}%</span>`;
+  else if (i.v === 'fake') vd = `<span class="vd bad">обявено −${i.cl}%, спрямо ${i.w || 30}-те дни преди това ${i.re > 0 ? '−' + i.re : i.re < 0 ? '+' + (-i.re) : '0'}%</span>`;
   else vd = `<span class="vd">обявено −${i.cl}% · няма достатъчно история</span>`;
   if (i.long) vd += ' <span class="vd warn" title="Цената е намалена от над 30 дни – на практика това е новата редовна цена">трае над 30 дни</span>';
-  const why = i.ref != null ? `най-ниската цена през 30-те дни преди промоцията: ${eur(i.ref)}` : '';
+  const why = i.ref != null ? `най-ниската цена през ${i.w || 30}-те дни преди промоцията${i.w ? ' (бързо развалящи се стоки)' : ''}: ${eur(i.ref)}` : '';
   const up = i.up ? ` · „старата“ цена е вдигната на ${ddmm(i.up)} от ${eur(i.upFrom)} на ${eur(i.reg)}` : '';
   return `<div class="pr-row"><div class="nm" ${p ? `data-open="${esc(key)}" tabindex="0"` : ''}><b>${esc(ch.name)}</b> · ${esc(i.n)}
       <span class="u">${esc(t.name)} · ${size}${i.since ? ' · в промоция от ' + ddmm(i.since) : ''}${i.as ? ' · ≈ грамаж' : ''}</span>
@@ -1292,7 +1292,7 @@ async function renderDeals() {
   let list = base.filter(i => i.v === dl.v && (!dl.group || D.types[i.t]?.group === dl.group) && (!dl.chain || D.chains[i.c]?.id === dl.chain) && (!q || (i.n + ' ' + D.chains[i.c].name).toLowerCase().includes(q) || tl((i.n).toLowerCase()).includes(tl(q))));
   list = list.map((i, k) => [i, k]).sort((a, b) => (a[0].long ? 1 : 0) - (b[0].long ? 1 : 0) || a[1] - b[1]).map(x => x[0]);   // „трае над 30 дни“ = по-скоро нова редовна цена → най-отдолу
   const total = c.real + c.inflated + c.fake + c.new;
-  box.innerHTML = `<p class="note" style="margin-top:0">Проверени са <b>${total.toLocaleString('bg-BG')}</b> промоции към ${ddmm(DL.date)}.${DL.date.slice(0, 4)} (история ${DL.days} дни).${dl.local && here.size ? ` Показани са промоциите на веригите с магазини в ${esc(city)}.` : ''} Отстъпката се мери спрямо <b>най-ниската цена през 30-те дни преди промоцията</b> (правилото на ЕС за обявяване на намаления), а не спрямо „старата цена“ на етикета. Използват се цените, които веригите сами подават към КЗП. Това е автоматично изчисление, а не установено нарушение. <a href="pravna-informatsiya.html#promotsii">Как се проверява</a></p>
+  box.innerHTML = `<p class="note" style="margin-top:0">Проверени са <b>${total.toLocaleString('bg-BG')}</b> промоции към ${ddmm(DL.date)}.${DL.date.slice(0, 4)} (история ${DL.days} дни).${dl.local && here.size ? ` Показани са промоциите на веригите с магазини в ${esc(city)}.` : ''} Отстъпката се мери спрямо <b>най-ниската цена през 30-те дни преди промоцията</b> (правилото на ЕС за обявяване на намаления; за бързо развалящите се храни – 7 дни, по Закона за защита на потребителите), а не спрямо „старата цена“ на етикета. Използват се цените, които веригите сами подават към КЗП. Това е автоматично изчисление, а не установено нарушение. <a href="pravna-informatsiya.html#promotsii">Как се проверява</a> · <a href="doklad/"><b>Седмичен доклад по вериги</b></a></p>
     <div class="chips" role="group" aria-label="Вид промоция">${Object.entries(VERDICT).map(([v, n]) => `<button class="chip ${dl.v === v ? 'on' : ''}" data-dv="${v}">${n} <small>${(cnt[v] || 0).toLocaleString('bg-BG')}</small></button>`).join('')}</div>
     <div class="controls">
       <select id="dGroup" aria-label="Група"><option value="">Всички групи</option>${GROUPS.map(g => `<option ${dl.group === g ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>

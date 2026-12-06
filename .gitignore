@@ -20,6 +20,7 @@ pipeline/cache/codes.json
 pipeline/cache/proper.json
 pipeline/cache/store-ids.json
 pipeline/cache/geo.json
+pipeline/cache/reports/
 pipeline/cache/osm-shops.json
 # Местни файлове
 artifact/
@@ -31,3 +32,4 @@ web/gradove/
 web/verigi/
 web/produkti/
 web/indeks/
+web/doklad/
