@@ -117,7 +117,8 @@
  {
   "id": "fantastiko",
   "name": "Фантастико (ДАР)",
-  "prefix": "ФАНТАСТИКО (ДАР Г.Н.)"
+  "prefix": "ФАНТАСТИКО (ДАР Г.Н.)",
+  "merge": "fantastico"
  },
  {
   "id": "rt-market",
@@ -132,7 +133,8 @@
  {
   "id": "boycho-ognyanov-1-eood",
   "name": "Бойчо Огнянов",
-  "prefix": "Бойчо Огнянов 1 ЕООД"
+  "prefix": "Бойчо Огнянов 1 ЕООД",
+  "shopNames": true
  },
  {
   "id": "zhizel",
@@ -142,17 +144,20 @@
  {
   "id": "mikrite",
   "name": "Микрите",
-  "prefix": "МИКРИТЕ (МИКРИТЕ - М ООД)"
+  "prefix": "МИКРИТЕ (МИКРИТЕ - М ООД)",
+  "shopNames": true
  },
  {
   "id": "valdi",
   "name": "Валди",
-  "prefix": "Валди (Ви Скай ЕООД)"
+  "prefix": "Валди (Ви Скай ЕООД)",
+  "shopNames": true
  },
  {
   "id": "trista",
   "name": "Триста",
-  "prefix": "ТРИСТА (Премиум 12 ЕООД и Крам Комерс БГ ЕООД)"
+  "prefix": "ТРИСТА (Премиум 12 ЕООД и Крам Комерс БГ ЕООД)",
+  "shopNames": true
  },
  {
   "id": "supermarket-24-7",
@@ -172,7 +177,8 @@
  {
   "id": "hipermarket-zhanet",
   "name": "Хипермаркет Жанет",
-  "prefix": "Хипермаркет Жанет (Жанет Свиленград ООД)"
+  "prefix": "Хипермаркет Жанет (Жанет Свиленград ООД)",
+  "merge": "targovska-veriga-zhanet"
  },
  {
   "id": "vilton",
@@ -207,7 +213,8 @@
  {
   "id": "bolero-vip",
   "name": "Болеро Вип",
-  "prefix": "БОЛЕРО ВИП (БОЛЕРО ВИП ООД)"
+  "prefix": "БОЛЕРО ВИП (БОЛЕРО ВИП ООД)",
+  "merge": "bolero"
  },
  {
   "id": "tarita",
@@ -217,6 +224,7 @@
  {
   "id": "kulchevi",
   "name": "Кулчеви",
-  "prefix": "КУЛЧЕВИ (Кулчеви ООД)"
+  "prefix": "КУЛЧЕВИ (Кулчеви ООД)",
+  "shopNames": true
  }
 ]

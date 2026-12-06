@@ -12,7 +12,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { CHAINS, TYPES } from './catalog.mjs';
-import { median } from './core.mjs';
+import { median, remapMerged } from './core.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pdDir = path.join(here, 'cache', 'pd');
@@ -20,7 +20,7 @@ const webDir = path.join(here, '..', 'web');
 const files = fs.readdirSync(pdDir).filter(f => /^\d{4}-\d{2}-\d{2}\.json\.gz$/.test(f)).sort().slice(-91);
 if (!files.length) { console.error('Няма дневни данни в cache/pd'); process.exit(1); }
 const dates = files.map(f => f.slice(0, 10));
-const days = files.map(f => JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(pdDir, f))).toString('utf8')));
+const days = files.map(f => remapMerged(JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(pdDir, f))).toString('utf8'))));   // слетите вериги – под общия номер
 const T = days.length - 1, today = days[T];
 const { codes } = JSON.parse(fs.readFileSync(path.join(here, 'cache', 'codes.json'), 'utf8'));
 const typeIdx = Object.fromEntries(TYPES.map((t, i) => [t.id, i]));

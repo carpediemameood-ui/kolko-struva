@@ -39,6 +39,8 @@ const { prices, stores } = aggregate(rows);
 // когато магазин отвори или затвори): номерата се пазят в cache/store-ids.json и само се добавят
 const idsFile = path.join(cacheDir, 'store-ids.json');
 const storeIds = fs.existsSync(idsFile) ? JSON.parse(fs.readFileSync(idsFile, 'utf8')) : {};
+const shops = {};
+const shortShop = s => { const n = String(s).split(/\s+-\s*|,/)[0].trim().replace(/^(?:смесен |хранителен )?(?:магазин|супермаркет)\s+/i, '').replace(/["„“]/g, '').trim(); return n.length >= 2 && n.length <= 28 && !/^(?:смесен |хранителен )?(?:магазин|супермаркет)$/i.test(n) ? n : null; };   // „Смесен магазин“ не казва нищо
 for (const c of CITIES) {
   const S = stores[c.code]; const ids = storeIds[c.code] ??= {};
   let next = Object.values(ids).reduce((m, v) => Math.max(m, v + 1), 0);
@@ -48,6 +50,8 @@ for (const c of CITIES) {
   const p = {};
   for (const [t, byIdx] of Object.entries(S.p)) { p[t] = {}; for (const [i, v] of Object.entries(byIdx)) p[t][map[+i]] = v; }
   S.list = list; S.p = p;
+  // фирми без обща табела (5 магазина с различни имена в Радомир): имената на магазините им в града
+  for (const [ch, s] of list.filter(Boolean)) if (CHAINS.find(x => x.id === ch)?.shopNames) { const n = shortShop(s); if (n) ((shops[ch] ??= {})[c.code] ??= new Set()).add(n); }
 }
 if (dateArg) fs.writeFileSync(idsFile, JSON.stringify(storeIds));
 
@@ -64,6 +68,7 @@ if (dateArg) {
 // верига без файл за деня: ползват се последните ѝ данни до 7 дни назад (с отбелязана дата)
 const missing = new Set(stats.missingChains || []);
 for (const ch of CHAINS) {
+  if (ch.merge) continue;   // слятата верига няма свои данни
   const f = path.join(chainDir, ch.id + '.json');
   if (!missing.has(ch.id)) {
     const part = {};
@@ -81,7 +86,10 @@ for (const ch of CHAINS) {
 
 const data = {
   generated: new Date().toISOString(), date: dateArg || null, source: 'КЗП – kolkostruva.bg/opendata',
-  cities: CITIES, chains: CHAINS.map(({ id, name, online, note }) => ({ id, name, online: !!online, note: note || null })),
+  cities: CITIES, chains: CHAINS.map(({ id, name, online, note, merge, prefix }) => ({ id, name, online: !!online, note: note || null,
+    // търговецът по данните на КЗП (фирмата зад табелата); при слети вериги – всички фирми
+    company: [prefix, ...CHAINS.filter(x => x.merge === id).map(x => x.prefix)].map(p => (p.match(/\(([^)]+)\)\s*$/) || [, p])[1].trim()).join(', '),
+    ...(merge ? { merge } : {}), ...(shops[id] ? { shops: Object.fromEntries(Object.entries(shops[id]).map(([k, v]) => [k, [...v].slice(0, 6)])) } : {}) })),
   types: TYPES.map(t => ({ id: t.id, name: t.name, group: t.group, unit: t.unit, unitLabel: UNIT_LABEL[t.unit], basket: t.basket })),
   stats,
 };
@@ -100,6 +108,7 @@ for (const c of CITIES) {
 // влиза с последните си артикули до 7 дни назад, иначе продуктите ѝ изчезват от каталога за деня
 const carry = {};
 for (const ch of CHAINS) {
+  if (ch.merge) continue;
   const f = path.join(chainDir, ch.id + '.items.json.gz');
   if (!missing.has(ch.id)) {
     const items = chainItems(rows, ch.id);

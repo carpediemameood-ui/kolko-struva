@@ -134,6 +134,16 @@ function makeRow(t, ch, city, store, name, code, catN, price, promo, eff, ov, st
   return { chain: ch.id, city, store, name: name.replace(/\s+/g, ' ').trim(), code, type: t.id, price, promo, eff, qty: q.qty, perKg: !!q.perKg, assumed, guess: !!(ov && ov.guess), ambiguousPack, unitPrice: eff / q.qty };
 }
 
+const NOT_A_STORE = /^\s*(?:централен\s+)?склад(?:\s|$|[-,])/i;
+// старите дневни записи (cache/pd) на слята верига: ключът „номер|код“ минава към веригата, с която е слята
+export function remapMerged(day) {
+  const to = CHAINS.map(c => (c.merge ? CHAINS.findIndex(x => x.id === c.merge) : -1));
+  for (const k of Object.keys(day)) {
+    const i = k.indexOf('|'); const t = to[+k.slice(0, i)];
+    if (t >= 0) { const nk = t + k.slice(i); if (!(nk in day)) day[nk] = day[k]; delete day[k]; }
+  }
+  return day;
+}
 // ---- чете един ден (папка с CSV файловете на КЗП)
 export async function readDay(csvDir, overrides, date) {
   const stats = newStats(date);
@@ -142,6 +152,8 @@ export async function readDay(csvDir, overrides, date) {
   for (const ch of CHAINS) {
     const f = files.find(x => x.replace(/_\d+\.csv$/i, '').trim() === ch.prefix);
     if (!f) { stats.missingChains = (stats.missingChains || []).concat(ch.id); continue; }
+    // една табела, две фирми („Фантастико“ и „Фантастико (ДАР)“): редовете влизат във веригата, с която се сливат
+    const into = ch.merge ? CHAINS.find(x => x.id === ch.merge) || ch : ch;
     const seen = new Set();
     const rl = readline.createInterface({ input: fs.createReadStream(path.join(csvDir, f), 'utf8') });
     let first = true;
@@ -154,6 +166,7 @@ export async function readDay(csvDir, overrides, date) {
       const [city, store, rawName, code, catS, priceS, promoS] = r;
       const name = fixScript(rawName);
       if (!cityCodes.has(city)) continue;
+      if (NOT_A_STORE.test(store)) continue;                    // складове („Централен склад“ на Браво в Самоков) не са магазини
       const catN = +catS;
       const cand = typesByCat[catN];
       if (!cand) continue;
@@ -171,7 +184,7 @@ export async function readDay(csvDir, overrides, date) {
       const ov = overrides.get(ch.id + '|' + code);
       if (ov && ov.skip) { stats.overrideSkip++; continue; }
       for (const t of ts) {
-        const row = makeRow(t, ch, city, store, name, code, catN, price, isPromo ? promo : null, eff, ov, stats);
+        const row = makeRow(t, into, city, store, name, code, catN, price, isPromo ? promo : null, eff, ov, stats);
         if (row) { rows.push(row); stats.matched++; }
       }
     }

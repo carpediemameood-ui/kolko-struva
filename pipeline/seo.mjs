@@ -39,7 +39,7 @@ const BG = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з:
 const slugify = s => String(s).toLowerCase().replace(/[а-я]/g, c => BG[c] ?? c).replace(/%/g, '-pr').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
 const uniq = new Map(); const slugOnce = (ns, s) => { let b = slugify(s) || 'x', k = b, i = 2; while (uniq.has(ns + k)) k = b + '-' + i++; uniq.set(ns + k, 1); return k; };
 const chainName = id => D.chains.find(c => c.id === id)?.name || id;
-const isShop = c => !c.online && !c.note;   // Метро (само с клиентска карта) и онлайн магазините не влизат в „най-евтино“
+const isShop = c => !c.online && !c.note && !c.merge;   // слятите вериги („Фантастико (ДАР)“) са част от основната   // Метро (само с клиентска карта) и онлайн магазините не влизат в „най-евтино“
 const shopM = mem => { const s = mem.filter(m => isShop(D.chains[m[0]])); return s.length ? s : mem; };
 const offLabel = c => isShop(c) ? '' : `<span class="u">${c.note ? esc(c.note) : 'онлайн, без доставката'}</span>`;
 const OFF_NAMES = D.chains.filter(c => c.note).map(c => c.name).join(', ');
@@ -170,7 +170,7 @@ for (const t of D.types) {
   const groups = [...new Set(D.types.map(t => t.group))];
   render({
     file: 'ceni/index.html', title: `Цени на храни и стоки по вериги днес | ${SITE_NAME}`,
-    desc: `Цените на ${D.types.length} вида храни и стоки от първа необходимост в ${D.chains.length} вериги – по официалните данни на КЗП, всеки ден.`,
+    desc: `Цените на ${D.types.length} вида храни и стоки от първа необходимост в ${D.chains.filter(c => !c.merge).length} вериги – по официалните данни на КЗП, всеки ден.`,
     h1: 'Цени по продукти', lead: `${D.types.length} вида храни и стоки, сравнени по вериги и градове. Изберете продукт.`, crumbs: [{ name: 'Цени по продукти', path: 'ceni/' }],
     body: groups.map(g => `<h2>${esc(g)}</h2><ul class="cols">${D.types.filter(t => t.group === g && fs.existsSync(path.join(web, 'ceni', typeSlug[t.id] + '.html'))).map(t => { const m = natTypeMedian(t.id, NDAYS - 1); return `<li><a href="${typeSlug[t.id]}.html">${esc(t.name)}</a>${m ? ` <span class="u">около ${eur(m)}/${t.unitLabel}</span>` : ''}</li>`; }).join('')}</ul>`).join(''),
   });
@@ -221,7 +221,7 @@ for (const ch of D.chains) {
     file: `verigi/${ch.id}.html`,
     title: `Цени в ${ch.name}: сравнение с другите вериги | ${SITE_NAME}`,
     desc: `Колко струва основната кошница в ${ch.name} в ${present.length} града и как се нарежда спрямо другите вериги; проверка на промоциите на ${ch.name} спрямо цените през предходните 30 дни.`,
-    h1: `Цени в ${ch.name}`, lead: `${esc(ch.name)} е в данните за ${present.length} ${present.length === 1 ? 'град' : 'града'}${firsts ? ` и е най-евтината верига за основната кошница в ${firsts} от тях` : ''}.`,
+    h1: `Цени в ${ch.name}`, lead: `${esc(ch.name)} е в данните за ${present.length} ${present.length === 1 ? 'град' : 'града'}${firsts ? ` и е най-евтината верига за основната кошница в ${firsts} от тях` : ''}.${ch.company ? ` Търговец по данните на КЗП: ${esc(ch.company)}.` : ''}`,
     crumbs: [{ name: 'Вериги', path: 'verigi/' }, { name: ch.name, path: `verigi/${ch.id}.html` }],
     body: `<h2>Основната кошница в ${esc(ch.name)} по градове</h2>${table(['Град', 'Място', 'Кошница', 'Спрямо най-евтината', 'Магазини'], rows)}
   ${ds.length ? `<h2>Проверка на промоциите</h2><p>Промоциите на ${esc(ch.name)} към ${dmy(DL.date)}, сравнени с най-ниската цена през 30-те дни преди тях: ${Object.entries(VERD).map(([v, n]) => `${n.toLowerCase()} – <b>${cnt[v] || 0}</b>`).join(', ')}. Това е автоматично изчисление по данните, подадени от веригата към КЗП, а не установено нарушение.</p>

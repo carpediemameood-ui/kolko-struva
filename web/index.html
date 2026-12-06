@@ -499,8 +499,8 @@ function decodeState(h) {
     else if (k === 't' && v.length > 2) { const t = D.types[parseInt(v.slice(0, 2), 36)]; const q = parseInt(v.slice(2), 36) / 1000; if (t && q > 0) { sel[t.id] = q; any = true; } }
     else if (k === 's' && v.length > 1) { const c = D.chains[parseInt(v[0], 36)]; const i = parseInt(v.slice(1), 36); if (c && i >= 0) state.stores[c.id] = i; }
     else if (k === 'r' && v.length > 2) { const c = D.chains[parseInt(v.slice(0, 2), 36)]; const i = parseInt(v.slice(2), 36); if (c && i >= 0) state.stores[c.id] = i; }
-    else if (k === 'q' && v.length > 4) { const c = D.chains[parseInt(v.slice(0, 2), 36)]; const n = parseInt(v[2], 36); const code = v.slice(3, 3 + n); const q = parseInt(v.slice(3 + n), 36) / 1000; if (c && code.length === n && q > 0) { items[c.id + ':' + code] = q; anyP = true; } }
-    else if (k === 'p' && v.length > 3) { const c = D.chains[parseInt(v[0], 36)]; const n = parseInt(v[1], 36); const code = v.slice(2, 2 + n); const q = parseInt(v.slice(2 + n), 36) / 1000; if (c && code.length === n && q > 0) { items[c.id + ':' + code] = q; anyP = true; } }
+    else if (k === 'q' && v.length > 4) { const c = liveChain(D.chains[parseInt(v.slice(0, 2), 36)]); const n = parseInt(v[2], 36); const code = v.slice(3, 3 + n); const q = parseInt(v.slice(3 + n), 36) / 1000; if (c && code.length === n && q > 0) { items[c.id + ':' + code] = q; anyP = true; } }
+    else if (k === 'p' && v.length > 3) { const c = liveChain(D.chains[parseInt(v[0], 36)]); const n = parseInt(v[1], 36); const code = v.slice(2, 2 + n); const q = parseInt(v.slice(2 + n), 36) / 1000; if (c && code.length === n && q > 0) { items[c.id + ':' + code] = q; anyP = true; } }
   }
   if (anyP || segs.some(s => s[0] === 'c')) state.items = items;
   if (any) state.sel = sel; else if (segs.some(s => s[0] === 'c')) state.sel = {};
@@ -533,7 +533,10 @@ async function ensureProducts() {
   const byType = {}; for (const p of list) for (const t of p.types) (byType[t] ??= []).push(p);
   return PIDX[city] = { list, alias, byType };
 }
-const prodOf = key => PX()?.alias.get(key) || null;
+// слята верига („Фантастико (ДАР)“ -> „Фантастико“): старите линкове и запазените кошници водят към общата
+const MERGED = Object.fromEntries(D.chains.filter(c => c.merge).map(c => [c.id, c.merge]));
+const liveChain = c => (c && c.merge ? D.chains.find(x => x.id === c.merge) : c);
+const prodOf = key => { const a = PX()?.alias; if (!a) return null; const i = key.indexOf(':'); return a.get(key) || (MERGED[key.slice(0, i)] ? a.get(MERGED[key.slice(0, i)] + key.slice(i)) : null) || null; };
 const perUnit = (p, price) => p.perKg ? price : price / p.qty;
 const sizeLabel = p => p.perKg ? 'за кг' : qfmt(p.qty) + ' ' + p.unitLabel;
 const countLabel = p => p.perKg ? 'кг' : 'бр.';
@@ -749,7 +752,7 @@ function renderRank() {
     if (r.old) notes.push(`<span title="Веригата не е подала данни за последния ден">цени от ${ddmm(r.old)}</span>`);
     if (r.cardN) notes.push(`<span title="С клиентска карта при ${r.cardN} ${r.cardN === 1 ? 'продукт' : 'продукта'}">с карта −${eur(r.cardSave)}</span>`);
     const storeCell = state.mode === 'mine' ? (state.stores[r.c.id] != null && S() ? `<span style="white-space:normal;font-size:12px">${esc(S().list[state.stores[r.c.id]]?.[1] || '')}</span>` : '<span class="u">типична</span>') : r.stores;
-    return `<tr class="${r === best ? 'best' : i == null ? 'off' : ''}"><td>${i == null ? '' : i + 1 + '. '}${esc(r.c.name)}${r.c.note ? ` <span class="tag as">${esc(r.c.note)}</span>` : ''}${r.c.online ? ' <span class="tag as">онлайн</span>' : ''}${notes.length ? `<span class="u">${notes.join(' · ')}</span>` : ''}</td>
+    return `<tr class="${r === best ? 'best' : i == null ? 'off' : ''}"><td>${i == null ? '' : i + 1 + '. '}<span title="${esc(r.c.company ? 'Търговец по данните на КЗП: ' + r.c.company : '')}">${esc(r.c.name)}</span>${r.c.note ? ` <span class="tag as">${esc(r.c.note)}</span>` : ''}${r.c.online ? ' <span class="tag as">онлайн</span>' : ''}${r.c.shops?.[state.city] ? `<span class="u">магазини: ${esc(r.c.shops[state.city].join(', '))}</span>` : ''}${notes.length ? `<span class="u">${notes.join(' · ')}</span>` : ''}</td>
       <td>${r.missing.length ? '≈ ' : ''}${eur(r.total)}</td>
       <td>${best ? (r === best ? '—' : (r.total >= best.total ? '+' : '') + Math.round((r.total / best.total - 1) * 100) + '%') : ''}</td><td>${storeCell}</td></tr>`;
   };
@@ -1369,7 +1372,7 @@ async function init() {
   let firstVisit = false; try { firstVisit = !saved && !location.hash.slice(1) && !localStorage.getItem('seen1'); } catch (e) {}
   if (!decodeState(location.hash.slice(1)) && saved) Object.assign(state, { city: saved.city || state.city, mode: saved.mode || 'typ', sel: saved.sel || state.sel, items: saved.items || {}, cards: { ...state.cards, ...(saved.cards || {}) }, stores: saved.stores || {} });
   const s = D.stats;
-  $('#meta').textContent = `${D.chains.length} вериги · ${D.cities.length} населени места · ${D.types.length} вида продукти · обновява се всяка нощ`;
+  $('#meta').textContent = `${D.chains.filter(c => !c.merge).length} вериги · ${D.cities.length} населени места · ${D.types.length} вида продукти · обновява се всяка нощ`;
   const fr = $('#fresh'); fr.textContent = D.date ? 'Цени към ' + dmy(D.date) : 'Няма дата на данните';
   if (D.date && (Date.now() - new Date(D.date + 'T12:00:00')) / 864e5 > 3) { fr.classList.add('old'); fr.title = 'Данните са на повече от 3 дни'; }
   $('#city').innerHTML = cityOptions();
@@ -1431,7 +1434,7 @@ function initMobileAndWelcome(firstVisit) {
   $('#mbar').hidden = cat.view !== 'basket'; document.body.classList.toggle('has-mbar', cat.view === 'basket');
   if (!firstVisit) return;
   const w = $('#welcome'); w.hidden = false;
-  $('#wText').textContent = `Сравни цената на едни и същи продукти в ${D.chains.length} вериги и ${D.cities.length} населени места по официалните данни на КЗП, обновявани всяка нощ.`;
+  $('#wText').textContent = `Сравни цената на едни и същи продукти в ${D.chains.filter(c => !c.merge).length} вериги и ${D.cities.length} населени места по официалните данни на КЗП, обновявани всяка нощ.`;
   $('#wCity').innerHTML = cityOptions(); $('#wCity').value = state.city; cityPicker($('#wCity'));
   const done = async own => {
     try { localStorage.setItem('seen1', '1'); } catch (e) {}
