@@ -72,8 +72,9 @@ export function cityNameCandidates(store) {
 }
 export function loadCities() { return fs.existsSync(CITIES_FILE) ? JSON.parse(fs.readFileSync(CITIES_FILE, 'utf8')) : []; }
 // storesByCity: { код: Set(имена на магазини) } – добавя нови градове с поне minStores магазина
-export function updateCities(storesByCity, minStores = 5) {
-  const cities = loadCities();
+// settlements: { код: [име, община, област] } от портала на КЗП – официалното име има предимство пред разпознатото от адресите
+export function updateCities(storesByCity, minStores = 1, settlements = {}) {
+  const cities = loadCities().map(c => ({ ...c, code: String(parseInt(c.code, 10)).padStart(5, '0') }));
   const known = new Set(cities.map(c => c.code));
   const fresh = Object.entries(storesByCity).filter(([code, set]) => !known.has(code) && set.size >= minStores).sort((a, b) => b[1].size - a[1].size);
   for (const [code, set] of fresh) {
@@ -82,7 +83,13 @@ export function updateCities(storesByCity, minStores = 5) {
     const name = Object.entries(votes).sort((a, b) => b[1] - a[1])[0]?.[0];
     cities.push({ code, name: name || ('ЕКАТТЕ ' + code), stores: set.size });
   }
-  for (const c of cities) if (storesByCity[c.code]) c.stores = storesByCity[c.code].size;
+  for (const c of cities) {
+    c.stores = storesByCity[c.code] ? storesByCity[c.code].size : 0;
+    const s = settlements[c.code]; if (s) { c.name = s[0]; c.mun = s[1]; c.obl = s[2]; }
+  }
+  // еднакви имена („Бяла“ – Варна и Русе, „Попово“): към името се добавя областта
+  const cnt = {}; for (const c of cities) cnt[c.name] = (cnt[c.name] || 0) + 1;
+  for (const c of cities) c.label = cnt[c.name] > 1 && c.obl ? `${c.name} (обл. ${c.obl})` : c.name;
   if (fresh.length || cities.length) fs.writeFileSync(CITIES_FILE, JSON.stringify(cities, null, 1));
   return cities;
 }

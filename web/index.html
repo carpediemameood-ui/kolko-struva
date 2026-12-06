@@ -278,6 +278,21 @@
   .raw { font-style: italic; }
   .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; display: none; z-index: 5; }
   .sr { position: absolute; left: -9999px; }
+  select.cp-src { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .cp-btn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; max-width: 100%; }
+  .cp-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cp-btn::after { content: "▾"; color: var(--muted); font-weight: 400; }
+  .cpick { position: fixed; inset: 0; z-index: 7; background: rgba(0,0,0,.38); display: flex; justify-content: center; align-items: flex-start; padding: max(6vh, 12px) 12px 12px; }
+  .cpick-box { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; width: min(480px, 100%); max-height: 84vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  .cpick-top { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--line); }
+  .cpick-top input { flex: 1 1 auto; min-width: 0; font-size: 16px; }
+  .cpick-list { overflow-y: auto; padding: 4px 6px 10px; overscroll-behavior: contain; }
+  .cpick-list h4 { margin: 10px 8px 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .cpick-list button { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; border: 0; background: none; text-align: left; padding: 9px 10px; border-radius: 8px; color: var(--ink); }
+  .cpick-list button:hover, .cpick-list button.act { background: var(--accent-soft); }
+  .cpick-list button.cur { font-weight: 700; color: var(--accent); }
+  .cpick-list small { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .cpick-empty { padding: 12px; color: var(--muted); font-size: 14px; }
 </style>
 </head>
 <body>
@@ -872,6 +887,8 @@ function renderHistory() {
   if (!types.length) { box.innerHTML = '<div class="empty">Изберете продукти.</div>'; return; }
   const bs = basketSeries();
   if (!bs) { box.innerHTML = '<div class="empty">Зареждане на историята…</div>'; return; }
+  const daysWith = bs.dates.filter((_, i) => Object.values(bs.series).some(a => a[i] != null)).length;
+  if (daysWith < 7) { const first = bs.dates.find((_, i) => Object.values(bs.series).some(a => a[i] != null)); box.innerHTML = `<div class="empty">За ${esc(D.cities.find(c => c.code === state.city)?.name || 'това място')} историята се събира${first ? ' от ' + ddmm(first) + '.' + first.slice(0, 4) : ''}. Графиката ще се появи след първата седмица.</div>`; return; }
   box.innerHTML = `<div class="legend" id="lg"></div><div id="hc"></div><div class="note">Типична цена на същата кошница всеки ден (${ddmm(bs.dates[0])}.–${ddmm(bs.dates[bs.dates.length - 1])}.${bs.dates[bs.dates.length - 1].slice(0, 4)}, ${bs.dates.length} дни). Без цените с карта${Object.keys(state.items).length ? ' и без конкретните продукти (историята е по видове)' : ''}. Липсващ за деня продукт е по средната цена на останалите вериги. Прекъсната линия = веригата не е подала данни в КЗП за тези дни. Кликнете верига в легендата, за да я покажете или скриете.</div>
     <details class="more" style="margin-top:6px"><summary>Таблица по седмици</summary><div class="scroll" id="ht"></div></details>`;
   $('#lg').innerHTML = CHART_CHAINS.map(c => `<button data-c="${c}" class="${hidden.has(c) ? 'off' : ''}" aria-pressed="${!hidden.has(c)}"><i class="sw" style="background:${COLOR[c]}"></i>${esc(CH[c].name)}</button>`).join('');
@@ -1300,17 +1317,64 @@ function toastAction(msg, label, fn) {
   clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 7000);
 }
 
+// ---------- избор на населено място: търсене по име, община и област (и на латиница: „sofia“); големите градове първо
+const cityLabel = c => c.label || c.name;
+const cityOptions = () => D.cities.slice().sort((a, b) => a.name.localeCompare(b.name, 'bg')).map(c => `<option value="${c.code}">${esc(cityLabel(c))}</option>`).join('');
+const cityNorm = s => tl(String(s || '').toLowerCase()).replace(/ё/g, 'е');
+function cityPicker(sel) {
+  if (sel.dataset.cp) { sel._cpSync?.(); return; }
+  sel.dataset.cp = '1'; sel.classList.add('cp-src'); sel.tabIndex = -1;
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cp-btn';
+  btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-label', 'Населено място: изберете');
+  sel.after(btn);
+  const sync = () => { const c = D.cities.find(z => z.code === sel.value); btn.innerHTML = `<span>${esc(c ? cityLabel(c) : 'Изберете място')}</span>`; btn.title = c ? [c.name, c.mun && 'община ' + c.mun, c.obl && 'обл. ' + c.obl].filter(Boolean).join(', ') : ''; };
+  sel._cpSync = sync; sync();
+  const big = D.cities.slice().sort((a, b) => (b.stores || 0) - (a.stores || 0)).slice(0, 12);
+  btn.onclick = () => {
+    const wrap = document.createElement('div'); wrap.className = 'cpick';
+    wrap.innerHTML = `<div class="cpick-box" role="dialog" aria-modal="true" aria-label="Изберете населено място">
+      <div class="cpick-top"><input type="search" placeholder="Търсете град или село: Самоков, Бяла…" aria-label="Търсене на населено място" autocomplete="off"><button type="button" aria-label="Затвори">×</button></div>
+      <div class="cpick-list" role="listbox"></div></div>`;
+    document.body.appendChild(wrap);
+    const inp = wrap.querySelector('input'), list = wrap.querySelector('.cpick-list');
+    const row = c => `<button type="button" role="option" data-code="${c.code}" class="${c.code === sel.value ? 'cur' : ''}"><span>${esc(cityLabel(c))}</span><small>${c.obl && c.obl !== c.name && cityLabel(c) === c.name ? 'обл. ' + esc(c.obl) + ' · ' : ''}${c.stores || 0} ${c.stores === 1 ? 'магазин' : 'магазина'}</small></button>`;
+    const draw = () => {
+      const q = cityNorm(inp.value.trim());
+      if (!q) list.innerHTML = '<h4>Най-големите градове</h4>' + big.map(row).join('') + `<h4>Всички ${D.cities.length} населени места</h4>` + D.cities.slice().sort((a, b) => a.name.localeCompare(b.name, 'bg')).map(row).join('');
+      else {
+        const hit = D.cities.filter(c => cityNorm(c.name + ' ' + (c.mun || '') + ' ' + (c.obl || '')).includes(q))
+          .sort((a, b) => (cityNorm(b.name).startsWith(q) - cityNorm(a.name).startsWith(q)) || (b.stores || 0) - (a.stores || 0));
+        list.innerHTML = hit.length ? hit.map(row).join('') : '<div class="cpick-empty">Няма такова място с магазини на веригите в данните на КЗП.</div>';
+      }
+      list.querySelector('button')?.classList.add('act');
+    };
+    const close = () => { wrap.remove(); document.removeEventListener('keydown', key); btn.focus(); };
+    const pick = code => { close(); if (code === sel.value) return; sel.value = code; sync(); if (sel.onchange) sel.onchange({ target: sel }); };
+    const key = e => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      const bs = [...list.querySelectorAll('button')]; const i = bs.findIndex(b => b.classList.contains('act'));
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const j = Math.max(0, Math.min(bs.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1))); bs[i]?.classList.remove('act'); bs[j]?.classList.add('act'); bs[j]?.scrollIntoView({ block: 'nearest' }); }
+      if (e.key === 'Enter' && bs[i]) { e.preventDefault(); pick(bs[i].dataset.code); }
+    };
+    document.addEventListener('keydown', key);
+    wrap.onclick = e => { if (e.target === wrap) close(); };
+    wrap.querySelector('.cpick-top button').onclick = close;
+    list.onclick = e => { const b = e.target.closest('button[data-code]'); if (b) pick(b.dataset.code); };
+    inp.oninput = draw; draw(); inp.focus();
+    list.querySelector('.cur')?.scrollIntoView({ block: 'center' });
+  };
+}
 async function init() {
   const saved = readSaved();
   let firstVisit = false; try { firstVisit = !saved && !location.hash.slice(1) && !localStorage.getItem('seen1'); } catch (e) {}
   if (!decodeState(location.hash.slice(1)) && saved) Object.assign(state, { city: saved.city || state.city, mode: saved.mode || 'typ', sel: saved.sel || state.sel, items: saved.items || {}, cards: { ...state.cards, ...(saved.cards || {}) }, stores: saved.stores || {} });
   const s = D.stats;
-  $('#meta').textContent = `${D.chains.length} вериги · ${D.cities.length} града · ${D.types.length} вида продукти · обновява се всяка нощ`;
+  $('#meta').textContent = `${D.chains.length} вериги · ${D.cities.length} населени места · ${D.types.length} вида продукти · обновява се всяка нощ`;
   const fr = $('#fresh'); fr.textContent = D.date ? 'Цени към ' + dmy(D.date) : 'Няма дата на данните';
   if (D.date && (Date.now() - new Date(D.date + 'T12:00:00')) / 864e5 > 3) { fr.classList.add('old'); fr.title = 'Данните са на повече от 3 дни'; }
-  $('#city').innerHTML = D.cities.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
+  $('#city').innerHTML = cityOptions();
   $('#city').value = state.city;
-  $('#city').onchange = async e => { state.city = e.target.value; track('city', { city: D.cities.find(c => c.code === state.city)?.name }); $('#catCity').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); render(); renderSearch(); };
+  $('#city').onchange = async e => { state.city = e.target.value; $('#catCity').value = state.city; $('#catCity')._cpSync?.(); $('#city')._cpSync?.(); track('city', { city: D.cities.find(c => c.code === state.city)?.name }); $('#catCity').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); render(); renderSearch(); };
   $('#preset').onclick = () => { state.sel = { ...PRESET }; save(); renderPicker(); render(); };
   $('#clear').onclick = () => {
     const prev = { sel: { ...state.sel }, items: { ...state.items } };
@@ -1327,8 +1391,8 @@ async function init() {
   $('#openCat').onclick = () => setView('catalog');
   $('#openList').onclick = () => openList();
   $('#shareImg').onclick = () => shareImage();
-  $('#catCity').innerHTML = D.cities.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join('');
-  $('#catCity').onchange = async e => { state.city = e.target.value; $('#city').value = state.city; state.stores = {}; save(); await ensureCity(); renderSettings(); renderCatalog(); };
+  $('#catCity').innerHTML = cityOptions();
+  $('#catCity').onchange = async e => { state.city = e.target.value; $('#city').value = state.city; $('#city')._cpSync?.(); $('#catCity')._cpSync?.(); state.stores = {}; save(); await ensureCity(); renderSettings(); renderCatalog(); };
   let catT; $('#catQ').oninput = () => { clearTimeout(catT); catT = setTimeout(() => { cat.q = $('#catQ').value; cat.n = 60; cat.brand = ''; renderCatalog(); }, 200); };
   document.querySelectorAll('.seg button').forEach(b => b.onclick = async () => { state.mode = b.dataset.mode; save(); track('mode', { mode: state.mode }); if (state.mode === 'mine') await load(`stores-${state.city}.js`).catch(() => {}); renderSettings(); render(); });
   $('#share').onclick = async () => {
@@ -1348,6 +1412,7 @@ async function init() {
     Грамаж: предположен ${s.assumedQty.toLocaleString('bg-BG')} · ръчно попълнен ${s.overrideUsed.toLocaleString('bg-BG')} (+ ${s.overrideGuess.toLocaleString('bg-BG')} обосновани предположения) · двусмислени „опаковка или кг“ ${s.ambiguousBasis.toLocaleString('bg-BG')}`;
   renderPicker(); renderSettings();
   $('#catCity').value = state.city;
+  cityPicker($('#city')); cityPicker($('#catCity'));
   await ensureCity(); render(); if (cat.view !== 'basket') setView(cat.view, true); save();
   initMobileAndWelcome(firstVisit);
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(renderHistory, 200); });
@@ -1366,8 +1431,8 @@ function initMobileAndWelcome(firstVisit) {
   $('#mbar').hidden = cat.view !== 'basket'; document.body.classList.toggle('has-mbar', cat.view === 'basket');
   if (!firstVisit) return;
   const w = $('#welcome'); w.hidden = false;
-  $('#wText').textContent = `Сравни цената на едни и същи продукти в ${D.chains.length} вериги и ${D.cities.length} града по официалните данни на КЗП, обновявани всяка нощ.`;
-  $('#wCity').innerHTML = D.cities.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join(''); $('#wCity').value = state.city;
+  $('#wText').textContent = `Сравни цената на едни и същи продукти в ${D.chains.length} вериги и ${D.cities.length} населени места по официалните данни на КЗП, обновявани всяка нощ.`;
+  $('#wCity').innerHTML = cityOptions(); $('#wCity').value = state.city; cityPicker($('#wCity'));
   const done = async own => {
     try { localStorage.setItem('seen1', '1'); } catch (e) {}
     w.hidden = true; const c = $('#wCity').value;

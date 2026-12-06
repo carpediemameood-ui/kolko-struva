@@ -137,7 +137,10 @@ const prodPages = new Map();   // ключ продукт -> slug (страни�
 const PS = W.PRODUCTS[SOF];
 PS.p.forEach((p, i) => { if (p[5].length >= 2) prodPages.set(i, slugOnce('p', p[1])); });
 const sizeTxt = (q, pk, t) => pk ? 'за кг' : (t.unit === 'kg' ? (q < 1 ? Math.round(q * 1000) + ' г' : fmt2.format(q).replace(/,00$/, '') + ' кг') : t.unit === 'l' ? (q < 1 ? Math.round(q * 1000) + ' мл' : fmt2.format(q).replace(/,00$/, '') + ' л') : q + ' ' + t.unitLabel);
-const natTypeMedian = (id, i) => median(D.cities.flatMap(c => Object.values(W.HIST[c.code].s[id] || {}).map(a => a[i])));
+// градове с история поне в 80% от дните (новите населени места трупат история и не бива да изкривяват средното за страната)
+const histCover = code => { const H = W.HIST[code]; let k = 0; for (let i = 0; i < H.dates.length; i++) if (Object.values(H.s).some(byC => Object.values(byC).some(a => a[i] != null))) k++; return k / H.dates.length; };
+const STABLE = D.cities.filter(c => histCover(c.code) >= 0.8);
+const natTypeMedian = (id, i) => median(STABLE.flatMap(c => Object.values(W.HIST[c.code].s[id] || {}).map(a => a[i])));
 const NDAYS = W.HIST[SOF].dates.length;
 for (const t of D.types) {
   const chains = D.chains.filter(c => BIG.some(code => W.PRICES[code][t.id]?.[c.id])).sort((a, b) => isShop(b) - isShop(a));
@@ -177,8 +180,9 @@ for (const t of D.types) {
 const citySlug = Object.fromEntries(D.cities.map(c => [c.code, slugOnce('c', c.name)]));
 const cityRank = {};
 for (const city of D.cities) {
-  const rows = basketRows(city.code).filter(r => isShop(r.c)); cityRank[city.code] = rows;
-  if (!rows.length) continue;
+  const rows = basketRows(city.code).filter(r => isShop(r.c));
+  if (rows.length < 2) continue;   // страница само където има какво да се сравнява
+  cityRank[city.code] = rows;
   const best = rows[0], worst = rows[rows.length - 1];
   const P = W.PRICES[city.code];
   const items = BASKET.map(([id, q]) => { const t = D.types[typeIdx[id]]; const cands = Object.entries(P[id] || {}).filter(([cid]) => isShop(D.chains.find(c => c.id === cid) || {})).sort((a, b) => a[1].typ - b[1].typ); const b = cands[0]; return `<tr><th scope="row"><a href="../ceni/${typeSlug[id]}.html">${esc(t.name)}</a></th><td>${q} ${t.unitLabel}</td><td>${b ? esc(chainName(b[0])) : '–'}</td><td>${b ? eur(b[1].typ) + '/' + t.unitLabel : '–'}</td></tr>`; });
@@ -197,7 +201,7 @@ for (const city of D.cities) {
 }
 render({
   file: 'gradove/index.html', title: `Най-евтиният супермаркет по градове | ${SITE_NAME}`,
-  desc: `Коя верига е най-евтина за основната кошница в ${D.cities.length} града в България – по данни на КЗП, всеки ден.`,
+  desc: `Коя верига е най-евтина за основната кошница в ${Object.keys(cityRank).length} населени места в България – по данни на КЗП, всеки ден.`,
   h1: 'Най-евтиният супермаркет по градове', lead: `Основна кошница от ${BASKET.length} продукта, сравнена във всички вериги в града.`, crumbs: [{ name: 'Градове', path: 'gradove/' }],
   body: table(['Град', 'Най-евтино', 'Кошница', 'Вериги'], D.cities.filter(c => cityRank[c.code]?.length).map(c => { const r = cityRank[c.code]; return `<tr><th scope="row"><a href="${citySlug[c.code]}.html">${esc(c.name)}</a></th><td>${esc(r[0].c.name)}</td><td>${eur(r[0].total)}</td><td>${r.length}</td></tr>`; })),
 });

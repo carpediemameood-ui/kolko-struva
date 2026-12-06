@@ -33,7 +33,10 @@ export function parseLine(line) {
     if (q) { if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
     else if (c === '"') q = true; else if (c === ',') { out.push(cur); cur = ''; } else cur += c;
   }
-  out.push(cur); return out;
+  out.push(cur);
+  // код на населеното място (ЕКАТТЕ) винаги с 5 цифри: веригите подават „7079“, „07079“ и „068134“ за един и същ град
+  if (out.length === 7 && /^\s*\d{1,6}\s*$/.test(out[0])) out[0] = String(parseInt(out[0], 10)).padStart(5, '0');
+  return out;
 }
 // ---- смесени азбуки: „крaве“ (латинско a) -> „краве“, „Rosо“ (кирилско о) -> „Roso“, „NasheСирене“ -> „Nashe Сирене“
 const L2C = { a: 'а', e: 'е', o: 'о', p: 'р', c: 'с', x: 'х', y: 'у', A: 'А', B: 'В', E: 'Е', K: 'К', M: 'М', H: 'Н', O: 'О', P: 'Р', C: 'С', T: 'Т', X: 'Х' };

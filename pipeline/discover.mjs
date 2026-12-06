@@ -5,6 +5,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { updateChains, updateCities, prefixOf } from './registry.mjs';
 import { parseLine } from './core.mjs';
+import { updateSettlements } from './settlements.mjs';
 
 const dir = process.argv[2];
 if (!dir) { console.error('Употреба: node discover.mjs <папка с CSV>'); process.exit(1); }
@@ -27,6 +28,7 @@ const storesByCity = {};
 for (const [p, byCity] of Object.entries(perFileStores)) if (included.has(p)) for (const [city, set] of Object.entries(byCity)) for (const s of set) (storesByCity[city] ??= new Set()).add(p + '|' + s);
 // имената на магазините без префикса на веригата (за разпознаване на града)
 const named = Object.fromEntries(Object.entries(storesByCity).map(([c, set]) => [c, new Set([...set].map(x => x.split('|').slice(1).join('|')))]));
-const cities = updateCities(named, 5);
+const settlements = await updateSettlements();
+const cities = updateCities(named, 1, settlements);   // всички населени места с поне един магазин за храни
 console.log(`Вериги: ${chains.length}; градове: ${cities.length}`);
 for (const c of cities) if (/^ЕКАТТЕ/.test(c.name)) console.log('  без име:', c.code, c.stores, 'магазина');

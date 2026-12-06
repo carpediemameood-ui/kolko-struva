@@ -12,7 +12,7 @@
 import { loadChains, loadCities } from './registry.mjs';
 // веригите и градовете идват от chains.json и cities.json (поддържат се от discover.mjs)
 export const CHAINS = loadChains();
-export const CITIES = (() => { const l = loadCities(); return l.length ? l.map(({ code, name }) => ({ code, name })) : [
+export const CITIES = (() => { const l = loadCities(); return l.length ? l.filter(c => c.stores !== 0).map(({ code, name, label, mun, obl, stores }) => ({ code, name, label: label || name, ...(mun ? { mun, obl } : {}), stores })) : [
   { code: '68134', name: 'София' }, { code: '56784', name: 'Пловдив' }, { code: '10135', name: 'Варна' },
   { code: '07079', name: 'Бургас' }, { code: '68850', name: 'Стара Загора' }, { code: '63427', name: 'Русе' }]; })();
 
