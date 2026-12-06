@@ -246,7 +246,7 @@
     .card { padding: 14px; border-radius: 12px; }
     .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
     .tabs button { padding: 9px 10px 8px; font-size: 14px; flex: 0 0 auto; }
-    .hdr-act { width: 100%; }
+    .hdr-act { width: 100%; flex-wrap: nowrap; }
     .fresh { font-size: 12px; padding: 4px 10px; }
     #share { padding: 6px 12px; font-size: 14px; }
     #rank th:nth-child(4), #rank td:nth-child(4) { display: none; }
@@ -278,6 +278,10 @@
   .raw { font-style: italic; }
   .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 13px; display: none; z-index: 5; }
   .sr { position: absolute; left: -9999px; }
+  .bell { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+  .bell svg { display: block; }
+  .bell b { min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--up); color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; font-variant-numeric: tabular-nums; }
+  .bell b[hidden] { display: none; }
   .near { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-size: 14px; }
   .near.on { background: var(--accent-soft); }
   .near .near-t { flex: 1 1 220px; min-width: 0; }
@@ -322,7 +326,8 @@
     </div>
     <div class="hdr-act">
       <span class="fresh" id="fresh"></span>
-      <button id="share" class="primary" title="Копира линк към тази кошница">Сподели кошницата</button>
+      <button id="bell" type="button" class="bell" aria-label="Известия" title="Известия"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v3.6L4.3 15.4A1 1 0 0 0 5.2 17h13.6a1 1 0 0 0 .9-1.6L18 12.6V9a6 6 0 0 0-6-6zm-2.4 15.5a2.5 2.5 0 0 0 4.8 0z" fill="currentColor"/></svg><span class="full">Известия</span><b id="bellN" hidden></b></button>
+      <button id="share" class="primary" title="Копира линк към тази кошница"><span class="full">Сподели кошницата</span><span class="short">Сподели</span></button>
       <button id="install" hidden>Инсталирай като приложение</button>
     </div>
   </div>
@@ -1120,7 +1125,7 @@ async function openProduct(key) {
   const city = D.cities.find(z => z.code === state.city).name;
   $('#dlgBody').innerHTML = `<h3 style="margin-top:0">${p.brand ? `<span class="brand">${esc(p.brand)}</span>` : ''}${esc(p.name)}</h3>
     <div class="note">${esc(t.name)} · ${sizeLabel(p)} · в ${p.n} ${p.n === 1 ? 'верига' : 'вериги'} (${esc(city)})</div>
-    <div class="controls" style="margin-top:8px"><button class="add ${on ? 'on' : ''}" data-add="${esc(p.key)}">${on ? '✓ в кошницата (премахни)' : '+ добави в кошницата'}</button></div>
+    <div class="controls" style="margin-top:8px"><button class="add ${isWatched(p) ? 'on' : ''}" data-watch="${esc(p.key)}" title="Известие в сайта при промяна на най-ниската цена">${isWatched(p) ? '✓ Следиш цената' : 'Следи цената'}</button><button class="add ${on ? 'on' : ''}" data-add="${esc(p.key)}">${on ? '✓ в кошницата (премахни)' : '+ добави в кошницата'}</button></div>
     <div class="scroll"><table><tr><th>Верига</th><th>Цена</th><th>За ${p.unitLabel}</th><th>Магазини</th></tr>
     ${rows.map(({ m, c, x }) => `<tr class="${m === cmp[0].m ? 'best' : ''}"><td style="white-space:normal">${esc(c.name)}${c.note ? ` <span class="tag as">${esc(c.note)}</span>` : ''}${c.online ? ' <span class="tag as">онлайн</span>' : ''}<span class="u">${esc(m[7] || p.name)}</span>${RAW[m[0] + '|' + m[1]] ? `<span class="u raw" title="Името, както веригата го подава към КЗП">в КЗП: ${esc(RAW[m[0] + '|' + m[1]])}</span>` : ''}${m[8] ? `<span class="u" style="color:var(--warn)">цени от ${ddmm(m[8])} – веригата не е подала данни за последния ден</span>` : ''}</td>
       <td>${eur(x.price)}${x.promo ? '<span class="tag pr">карта</span>' : m[5] ? '<span class="tag pr">промо</span>' : ''}${x.as ? '<span class="tag as">≈ грамаж</span>' : ''}${m[3] > x.price + 0.004 ? `<span class="u">редовна ${eur(m[3])}</span>` : ''}</td>
@@ -1131,6 +1136,7 @@ async function openProduct(key) {
     <div class="note">Продуктът е разпознат по марка, грамаж и вариант в имената, подадени от веригите. Под всяка верига е името на нейния артикул, изписано без съкращения, а курсивът е оригиналът от данните на КЗП. Цената е медианата по магазините на веригата в града.</div>
     <a class="report" href="${reportUrl(p, rows)}" target="_blank" rel="noopener">Съобщи за грешка в този продукт</a>`;
   wireProdRows($('#dlgBody'));
+  $('#dlgBody').querySelectorAll('[data-watch]').forEach(b => b.onclick = () => { toggleWatch(b.dataset.watch, p); openProduct(p.key); });
   dlgOpen();
   renderProductHistory(p);
 }
@@ -1164,6 +1170,59 @@ function reportUrl(p, rows) {
     rows.map(({ m, c, x }) => `- ${c.name} (код ${m[1]}): ${x.price.toFixed(2)} €`).join('\n') +
     '\n\nКакво е грешно (цена, име, грамаж, друг продукт)?\n\n';
   return 'https://github.com/carpediemameood-ui/kolko-struva/issues/new?title=' + encodeURIComponent('Грешка: ' + p.name) + '&body=' + encodeURIComponent(body);
+}
+
+// ---------- известия в сайта: какво е новото от последното посещение (всичко се смята и пази само в браузъра)
+const WKEY = 'watch1', SKEY = 'seen2';
+const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const watched = () => lsGet(WKEY, {});                                  // { ключ на продукт: { price, date, name } }
+const minPrice = p => Math.min(...shopMem(p).map(m => m[2]));
+const isWatched = p => Object.keys(watched()).some(k => prodOf(k) === p);
+function toggleWatch(key, p) {
+  const w = watched(); const k = Object.keys(w).find(x => prodOf(x) === p);
+  if (k) delete w[k]; else w[key] = { price: minPrice(p), date: D.date, name: p.name };
+  lsSet(WKEY, w); track('watch', { on: !k }); toast(k ? 'Спря да следиш ' + p.name : 'Ще виждаш промените в цената под „Известия“'); refreshAlerts();
+}
+let ALERTS = null, alertsT;
+async function computeAlerts() {
+  const seen = lsGet(SKEY, null);                                       // { date, totals: { раздел: { sig, total } } }
+  try { await load('deals.js'); } catch (e) { return null; }
+  if (Object.keys(state.items).length || Object.keys(watched()).length) await ensureProducts().catch(() => {});
+  const here = new Set(); const pc = P() || {}; for (const t in pc) for (const c in pc[t]) here.add(c);
+  const typeSet = new Set(Object.keys(state.sel).map(id => D.types.findIndex(t => t.id === id)).filter(i => i >= 0));
+  const codes = new Set(); const addProd = p => { for (const m of p.mem) codes.add(m[0] + '|' + m[1]); };
+  for (const k of [...Object.keys(state.items), ...Object.keys(watched())]) { const p = prodOf(k); if (p) addProd(p); }
+  const real = (window.DEALS?.items || []).filter(i => i.v === 'real' && here.has(D.chains[i.c]?.id));
+  const exact = real.filter(i => codes.has(i.c + '|' + i.code)).sort((a, b) => b.re - a.re);
+  const perType = {}; for (const i of real) if (typeSet.has(i.t) && !codes.has(i.c + '|' + i.code)) (perType[i.t] ??= []).push(i);
+  const byType = Object.values(perType).flatMap(l => l.sort((a, b) => b.re - a.re).slice(0, 2)).sort((a, b) => b.re - a.re);
+  const promos = [...exact, ...byType].slice(0, 20);
+  const isNew = i => !seen || (i.since && i.since > seen.date);
+  // кошницата в най-евтината верига: сега и при последното посещение (само ако продуктите и градът са същите)
+  const sig = state.city + '|' + state.sec + '|' + JSON.stringify(Object.entries(state.sel).filter(([id]) => secOfType(id) === state.sec).sort()) + '|' + secItemKeys().sort().join(',');
+  const best = computeRows().find(r => isShop(r.c)); const prev = seen?.totals?.[state.sec];
+  const basket = best && prev && prev.sig === sig && prev.total && Math.abs(best.total - prev.total) >= 0.05 ? { now: best.total, was: prev.total, chain: best.c.name, since: seen.date } : null;
+  // следените продукти: промяна на най-ниската цена с поне 3% от момента, в който са отбелязани
+  const moves = []; for (const [k, w] of Object.entries(watched())) { const p = prodOf(k); if (!p || !w.price) continue; const now = minPrice(p); if (Math.abs(now / w.price - 1) >= 0.03) moves.push({ p, now, was: w.price, since: w.date }); }
+  const nNew = promos.filter(isNew).length + (basket ? 1 : 0) + moves.length;
+  return (ALERTS = { promos, isNew, basket, moves, nNew, sig, best });
+}
+function renderBell() { const n = ALERTS?.nNew || 0; $('#bellN').hidden = !n; $('#bellN').textContent = n > 9 ? '9+' : String(n); $('#bell').title = n ? n + ' нови известия' : 'Известия'; $('#bell').setAttribute('aria-label', n ? `Известия: ${n} нови` : 'Известия'); }
+async function refreshAlerts() { if (!P()) return; await computeAlerts(); renderBell(); if ($('#dlg').open && $('#dlg').dataset.view === 'alerts') openAlerts(true); }
+const queueAlerts = () => { clearTimeout(alertsT); alertsT = setTimeout(refreshAlerts, 900); };
+function markSeen() { const s = lsGet(SKEY, {}) || {}; s.date = D.date; s.totals = { ...(s.totals || {}), [state.sec]: { sig: ALERTS?.sig, total: ALERTS?.best?.total || null } }; lsSet(SKEY, s); }
+async function openAlerts(keep) {
+  if (!ALERTS) { $('#dlg').dataset.view = 'alerts'; $('#dlgBody').innerHTML = '<div class="empty">Проверявам промоциите…</div>'; dlgOpen(); await computeAlerts(); }
+  const A = ALERTS; if (!A) { $('#dlgBody').innerHTML = '<div class="empty">Промоциите не са заредени.</div>'; return; }
+  const city = D.cities.find(c => c.code === state.city)?.name || '';
+  let html = `<h3 style="margin-top:0">Известия: ${esc(secName(state.sec))}, ${esc(city)}</h3>`;
+  if (A.basket) { const d = A.basket.now - A.basket.was; html += `<div class="pair"><div><small>Кошницата ти в най-евтината верига</small><b>${eur(A.basket.now)}</b> <span class="${d < 0 ? 'tr-down' : 'tr-up'}">${d < 0 ? 'поевтиня' : 'поскъпна'} с ${eur(Math.abs(d))}</span><div class="note" style="margin:2px 0 0">спрямо ${ddmm(A.basket.since)} · сега най-евтино в ${esc(A.basket.chain)}</div></div></div>`; }
+  if (A.moves.length) html += '<h3>Следени продукти</h3>' + A.moves.map(m => `<div class="note" style="font-size:14px"><b>${esc(m.p.name)}</b>: ${eur(m.was)} → <b>${eur(m.now)}</b> <span class="${m.now < m.was ? 'tr-down' : 'tr-up'}">${m.now < m.was ? '↓' : '↑'}${Math.abs(Math.round((m.now / m.was - 1) * 100))}%</span> <span class="u" style="display:inline">от ${ddmm(m.since)}, най-ниската цена в града</span></div>`).join('');
+  html += `<h3>Реални промоции за твоите продукти (${A.promos.length})</h3>` + (A.promos.length ? `<div style="display:grid;gap:6px">${A.promos.map(i => (A.isNew(i) ? '<span class="tag ok" style="justify-self:start;margin:0">ново</span>' : '') + dealRow(i)).join('')}</div>` : '<div class="empty">Днес няма реални промоции за продуктите в кошницата ти в този град.</div>');
+  html += '<div class="note">Реална промоция = цената е под най-ниската през 30-те дни преди нея (7 за бързо развалящите се храни). Известията се смятат в браузъра ти при всяко отваряне на сайта – нищо не се изпраща към нас. За да следиш конкретен продукт, отвори го и натисни „Следи цената“.</div>';
+  $('#dlg').dataset.view = 'alerts'; $('#dlgBody').innerHTML = html; wireProdRows($('#dlgBody')); dlgOpen();
+  if (!keep) { markSeen(); track('alerts', { n: A.nNew }); A.nNew = 0; renderBell(); }
 }
 
 // ---------- списък за пазаруване
@@ -1218,7 +1277,7 @@ function mbarLabel() { const b = $('#mbEdit'); b.textContent = pickerInView ? '�
 // ---------- общо
 function render() {
   if (!P()) return;
-  setChartChains(); renderNear(); renderItems(); renderRank(); renderMatrix(); renderHistory(); renderPromos(); renderSecbar();
+  queueAlerts(); setChartChains(); renderNear(); renderItems(); renderRank(); renderMatrix(); renderHistory(); renderPromos(); renderSecbar();
   const sel = basketSize();
   document.title = `Колко струва кошницата${sel ? ' · ' + sel + ' продукта' : ''}`;
 }
@@ -1515,6 +1574,7 @@ async function init() {
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
   $('#openCat').onclick = () => setView('catalog');
   $('#openList').onclick = () => openList();
+  $('#bell').onclick = () => openAlerts();
   $('#shareImg').onclick = () => shareImage();
   $('#catCity').innerHTML = cityOptions();
   $('#catCity').onchange = async e => { state.city = e.target.value; $('#city').value = state.city; $('#city')._cpSync?.(); $('#catCity')._cpSync?.(); state.stores = {}; save(); await ensureCity(); renderSettings(); renderCatalog(); };
