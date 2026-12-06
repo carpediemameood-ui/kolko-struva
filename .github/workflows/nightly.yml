@@ -42,7 +42,15 @@ jobs:
           set +e; git ls-remote --exit-code --heads origin data > /dev/null; rc=$?; set -e
           if [ $rc -eq 0 ]; then
             git clone -q --depth 1 --branch data "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}" "$RUNNER_TEMP/state"
+            cp pipeline/chains.json "$RUNNER_TEMP/chains.main.json"
             cp -r "$RUNNER_TEMP/state/pipeline/." pipeline/
+            # веригите: настройките от кода (сливания, имена) имат предимство; от състоянието остават само
+            # новооткритите вериги, добавени в края (редът не се сменя – номерата участват в линковете)
+            node -e '
+              const fs = require("fs"); const main = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              const st = JSON.parse(fs.readFileSync("pipeline/chains.json", "utf8")); const ids = new Set(main.map(c => c.id));
+              fs.writeFileSync("pipeline/chains.json", JSON.stringify([...main, ...st.filter(c => !ids.has(c.id))], null, 1));
+            ' "$RUNNER_TEMP/chains.main.json"
             cp -r "$RUNNER_TEMP/state/web/." web/ 2>/dev/null || true
             n=$(ls pipeline/history | wc -l)
             echo "История: $n дни"
