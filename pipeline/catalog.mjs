@@ -110,15 +110,15 @@ export const TYPES = [
   // ---------- Бебешки храни
   { id: 'bebe-kasha', name: 'Бебешка каша', group: 'Бебешки храни', cats: [63], inc: /./, unit: 'kg', defQty: 0.2, maxQty: 1, basket: 0.2 },
   { id: 'bebe-pyure', name: 'Бебешко пюре (бурканче)', group: 'Бебешки храни', cats: [64], inc: /./, unit: 'kg', defQty: 0.19, maxQty: 1, basket: 0.19 },
-  { id: 'bebe-mlqko', name: 'Адаптирано мляко', group: 'Бебешки храни', cats: [65], inc: /./, unit: 'kg', defQty: 0.8, maxQty: 1.2, basket: 0.8 },
+  { id: 'bebe-mlqko', name: 'Адаптирано мляко', group: 'Бебешки храни', cats: [65], inc: /./, exc: /каша|пюре|бисквит|кашичка/, unit: 'kg', defQty: 0.8, maxQty: 1.2, basket: 0.8 },
   // ---------- Домакински и козметика
   { id: 'toaletna', name: 'Тоалетна хартия', group: 'Домакински и козметика', cats: [85], inc: /тоал|хартия/, unit: 'roll', defQty: 8, maxQty: 32, basket: 8 },
   { id: 'preparat', name: 'Препарат за съдове', group: 'Домакински и козметика', cats: [79], inc: /препарат|съдове|fairy|medix/, exc: /таблетки|капсули|машин/, unit: 'l', defQty: 0.45, maxQty: 1.5, basket: 0.5 },
   { id: 'pasta-zabi', name: 'Паста за зъби', group: 'Домакински и козметика', cats: [81], inc: /паста|зъб|colgate|sensodyne|aquafresh|blend|elmex|parodontax/, exc: /четка/, unit: 'l', defQty: 0.075, maxQty: 0.3, basket: 0.075 },
   { id: 'chetka', name: 'Четка за зъби', group: 'Домакински и козметика', cats: [80], inc: /четк/, exc: /електр|глава|накрайни/, unit: 'br', defQty: 1, maxQty: 6, basket: 1 },
   { id: 'shampoan', name: 'Шампоан', group: 'Домакински и козметика', cats: [82], inc: /шампоан|shampoo/, exc: /сух|за кучета|за котки/, unit: 'l', defQty: 0.4, maxQty: 1, basket: 0.4 },
-  { id: 'sapun', name: 'Сапун (твърд)', group: 'Домакински и козметика', cats: [83], inc: /сапун|soap/, exc: /течен|liquid|мл|ml|пълнител/, unit: 'kg', defQty: 0.1, maxQty: 1, basket: 0.1 },
-  { id: 'sapun-techen', name: 'Течен сапун', group: 'Домакински и козметика', cats: [83], inc: /сапун|soap/, req: /течен|liquid|мл|ml|пълнител/, unit: 'l', defQty: 0.5, maxQty: 1.5, basket: 0.5 },
+  { id: 'sapun', name: 'Сапун (твърд)', group: 'Домакински и козметика', cats: [83], inc: /сапун|soap/, exc: /течен|liquid|(?<![а-яa-z])(?:мл|ml)(?![а-яa-z])|пълнител/, unit: 'kg', defQty: 0.1, maxQty: 1, basket: 0.1 },
+  { id: 'sapun-techen', name: 'Течен сапун', group: 'Домакински и козметика', cats: [83], inc: /сапун|soap/, req: /течен|liquid|(?<![а-яa-z])(?:мл|ml)(?![а-яa-z])|пълнител/, unit: 'l', defQty: 0.5, maxQty: 1.5, basket: 0.5 },
   { id: 'mokri-karpi', name: 'Мокри кърпи', group: 'Домакински и козметика', cats: [84], inc: /кърп|wipes/, unit: 'br', defQty: 60, maxQty: 600, basket: 60 },
 ];
 

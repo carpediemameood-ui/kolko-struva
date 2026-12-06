@@ -700,7 +700,7 @@ function computeRows() {
     for (const { p, q } of activeItems()) {
       const x = itemPrice(p, c.id);
       if (!x) { missing.push(p.name); const others = p.mem.filter(m => !D.chains[m[0]].note).map(m => m[2]); est += median(others.length ? others : p.mem.map(m => m[2])) * q; continue; }
-      total += x.price * q; stores = Math.max(stores, x.m[4]); if (x.as) asN++; if (x.promo) { cardN++; cardSave += (x.m[2] - x.price) * q; }
+      total += x.price * q; stores = Math.max(stores, x.m[4]); if (x.m[8]) old = x.m[8]; if (x.as) asN++; if (x.promo) { cardN++; cardSave += (x.m[2] - x.price) * q; }
     }
     return { c, total: total + est, est, missing, stores, asN, cardN, cardSave, old };
   }).filter(r => r.stores > 0 && r.missing.length <= Math.max(2, (types.length + activeItems().length) / 3));
@@ -982,7 +982,7 @@ async function openProduct(key) {
     <div class="note">${esc(t.name)} · ${sizeLabel(p)} · в ${p.n} ${p.n === 1 ? 'верига' : 'вериги'} (${esc(city)})</div>
     <div class="controls" style="margin-top:8px"><button class="add ${on ? 'on' : ''}" data-add="${esc(p.key)}">${on ? '✓ в кошницата (премахни)' : '+ добави в кошницата'}</button></div>
     <div class="scroll"><table><tr><th>Верига</th><th>Цена</th><th>За ${p.unitLabel}</th><th>Магазини</th></tr>
-    ${rows.map(({ m, c, x }) => `<tr class="${m === cmp[0].m ? 'best' : ''}"><td style="white-space:normal">${esc(c.name)}${c.note ? ` <span class="tag as">${esc(c.note)}</span>` : ''}${c.online ? ' <span class="tag as">онлайн</span>' : ''}<span class="u">${esc(m[7] || p.name)}</span>${RAW[m[0] + '|' + m[1]] ? `<span class="u raw" title="Името, както веригата го подава към КЗП">в КЗП: ${esc(RAW[m[0] + '|' + m[1]])}</span>` : ''}</td>
+    ${rows.map(({ m, c, x }) => `<tr class="${m === cmp[0].m ? 'best' : ''}"><td style="white-space:normal">${esc(c.name)}${c.note ? ` <span class="tag as">${esc(c.note)}</span>` : ''}${c.online ? ' <span class="tag as">онлайн</span>' : ''}<span class="u">${esc(m[7] || p.name)}</span>${RAW[m[0] + '|' + m[1]] ? `<span class="u raw" title="Името, както веригата го подава към КЗП">в КЗП: ${esc(RAW[m[0] + '|' + m[1]])}</span>` : ''}${m[8] ? `<span class="u" style="color:var(--warn)">цени от ${ddmm(m[8])} – веригата не е подала данни за последния ден</span>` : ''}</td>
       <td>${eur(x.price)}${x.promo ? '<span class="tag pr">карта</span>' : m[5] ? '<span class="tag pr">промо</span>' : ''}${x.as ? '<span class="tag as">≈ грамаж</span>' : ''}${m[3] > x.price + 0.004 ? `<span class="u">редовна ${eur(m[3])}</span>` : ''}</td>
       <td>${eurU(perUnit(p, x.price))}</td><td>${m[4]}</td></tr>`).join('')}</table></div>
     ${cmp.length > 1 ? `<div class="note">Разлика между най-евтиния и най-скъпия магазин: <b>${eur(cmp[cmp.length - 1].x.price - cmp[0].x.price)}</b> (${Math.round((cmp[cmp.length - 1].x.price / cmp[0].x.price - 1) * 100)}%)${cmp.length < rows.length ? ', без Метро и онлайн магазините' : ''}.</div>` : ''}

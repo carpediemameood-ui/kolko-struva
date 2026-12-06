@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { CITIES, CHAINS, TYPES, UNIT_LABEL } from './catalog.mjs';
 import zlib from 'node:zlib';
 import { loadOverrides, readDay, clean, aggregate, codeIndex, historyRecord, compileHistory, median, productDay } from './core.mjs';
-import { buildProducts } from './products.mjs';
+import { buildProducts, chainItems } from './products.mjs';
 import { buildProperDict, makeCleaner, cleanStore } from './names.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -96,7 +96,21 @@ for (const c of CITIES) {
   fs.writeFileSync(path.join(webDir, `stores-${c.code}.js`), `window.STORES=window.STORES||{};window.STORES['${c.code}']=` + JSON.stringify({ date: dateArg || null, list: s.list, p: s.p }) + ';\n');
 }
 // конкретни продукти (марка + грамаж) с цените им във всяка верига – отделен файл за всеки град
-const products = buildProducts(rows, CITIES.map(c => c.code), properDict);
+// артикулите на всяка верига се пазят; верига без файл за деня (Билла и Кауфланд пропускат около всеки 4-ти ден)
+// влиза с последните си артикули до 7 дни назад, иначе продуктите ѝ изчезват от каталога за деня
+const carry = {};
+for (const ch of CHAINS) {
+  const f = path.join(chainDir, ch.id + '.items.json.gz');
+  if (!missing.has(ch.id)) {
+    const items = chainItems(rows, ch.id);
+    if (Object.keys(items).length && dateArg) fs.writeFileSync(f, zlib.gzipSync(JSON.stringify({ date: dateArg, items })));
+  } else if (fs.existsSync(f) && dateArg) {
+    const old = JSON.parse(zlib.gunzipSync(fs.readFileSync(f)).toString('utf8'));
+    const age = (new Date(dateArg) - new Date(old.date)) / 864e5;
+    if (age > 0 && age <= 7) carry[ch.id] = old;
+  }
+}
+const products = buildProducts(rows, CITIES.map(c => c.code), properDict, carry);
 for (const c of CITIES) {
   fs.writeFileSync(path.join(webDir, `products-${c.code}.js`), `window.PRODUCTS=window.PRODUCTS||{};window.PRODUCTS['${c.code}']=` + JSON.stringify(products[c.code]) + ';\n');
 }
@@ -110,6 +124,8 @@ const simple = s => s.toLowerCase().replace(/[^a-zа-я0-9]+/g, '');
 // по един файл на верига (web/kzp/<номер>.js), за да се сваля само нужното за отворения продукт
 const raw = {};
 for (const [k, e] of Object.entries(codes)) if (e.dn && simple(e.dn) !== simple(e.n)) { const [ch, code] = k.split('|'); (raw[chainNo[ch]] ??= {})[chainNo[ch] + '|' + code] = e.n; }
+// веригите без файл за деня: имената от последните им артикули (иначе картата на продукта търси липсващ файл)
+for (const [ch, c] of Object.entries(carry)) for (const list of Object.values(c.items)) for (const [code, name, dn] of list) if (dn && simple(dn) !== simple(name)) (raw[chainNo[ch]] ??= {})[chainNo[ch] + '|' + code] = name;
 const kzpDir = path.join(webDir, 'kzp');
 fs.rmSync(kzpDir, { recursive: true, force: true }); fs.mkdirSync(kzpDir, { recursive: true });
 for (const [ci, m] of Object.entries(raw)) fs.writeFileSync(path.join(kzpDir, ci + '.js'), 'window.RAWN=window.RAWN||{};Object.assign(window.RAWN,' + JSON.stringify(m) + ');\n');

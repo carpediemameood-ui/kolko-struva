@@ -54,7 +54,8 @@ export const median = a => { const s = [...a].sort((x, y) => x - y); const n = s
 
 // ---- количество от името: {qty, unit, perKg?, approx?} или null
 export function parseQty(name, unitType) {
-  const n = name.toLowerCase().replace(/[хx×]/g, 'x').replace(/,(\d)/g, '.$1');
+  const n = name.toLowerCase().replace(/(\d)\.\s+(\d{1,3})(?=\s*(?:л|l|кг|kg|г|гр|g|мл|ml)(?![a-zа-я]))/g, '$1.$2')   // „1. 5 л“ = 1,5 л, не 5 л
+    .replace(/[хx×]/g, 'x').replace(/,(\d)/g, '.$1');
   if (unitType === 'pc') {
     const m = n.match(/(?:^|[^a-zа-я])[mlмл]\s?(\d{1,2})(?:\s|бр|$)/) || n.match(/(\d{1,2})\s*бр/);
     return m ? { qty: +m[1], unit: 'pc' } : null;

@@ -31,11 +31,12 @@ for (const t of TYPES) for (const w of t.name.toLowerCase().split(/[^a-zа-я]+/
 // думи, които правят продукта различен, ако са само в едното име
 const VARIANT = new Set(`лактоза безлактозно био пушен пушено пушена настърган настъргано нарязан слайс лайт light протеин протеинов безкофеинов декофеинизирано
 без глутен пълнозърнест пълнозърнести интенз интензо intense мини макси детски кидс kids
+свински свинско свинска пилешки пилешко пилешка пуешки пуешко пуешка телешки телешко телешка говежди говеждо говежда агнешки агнешко агнешка
 `.split(/\s+/).filter(Boolean).map(w => canon(w)));
 // отличителни, но не са марки (описания, линии, вкусове)
 const NOT_BRAND = new Set(`био билков билкова класик классик classic голд gold премиум premium екстра extra крема crema арома aroma интенз интензо intense
 еспресо еспрессо espresso селекшън selection натурал natural фреш fresh супер super ултра ultra актив active тотал total сенситиве sensitive
-ванилия ягода какао лешник лешници мента лайка шипка горски малина праскова кайсия череша манго ябълка круша лимон портокал мед
+ягоди сок кето козе козе шам ванилия ягода какао лешник лешници мента лайка шипка горски малина праскова кайсия череша манго ябълка круша лимон портокал мед
 мерло каберне совиньон шардоне мавруд мискет траминер пино ноар сира рубин мелник блан фран мускат розе
 домашно домашна селско селски фермерско фермерски традиционно традиционен оригинал original
 безлактозно лактоза вкус вкусно деца детско грил кофа метална метал котидж сал знп бдс пр-д прясна прясно краве кравето салата хапки
@@ -81,7 +82,27 @@ const upperRatio = s => { const l = s.replace(/[^A-Za-zА-Яа-я]/g, ''); retur
 
 // ---- групиране по град
 // rows: чистите редове на деня (с полето bad); връща { [град]: { b: [марки], p: [продукти] } }
-export function buildProducts(rows, cities, dict = { proper: {}, common: [] }) {
+// артикулите на една верига по градове (медиана по магазините) – пазят се в кеша, за да не изчезват
+// продуктите на веригата в дните, в които тя не е подала файл към КЗП
+export function chainItems(rows, chainId) {
+  const by = {}; const seen = new Set();
+  for (const r of rows) {
+    if (r.bad || r.chain !== chainId) continue;
+    const m = (by[r.city] ??= new Map()); const k = r.code;
+    let it = m.get(k);
+    if (!it) { it = { name: r.name, dn: r.dn || r.name, types: new Set(), qty: r.qty, perKg: r.perKg, assumed: r.assumed, effs: [], prices: [], promos: 0, stores: new Set() }; m.set(k, it); }
+    it.types.add(r.type);
+    const sk = r.city + '|' + k + '|' + r.store; if (seen.has(sk)) continue; seen.add(sk);
+    it.effs.push(r.eff); it.prices.push(r.price); if (r.promo) it.promos++; it.stores.add(r.store);
+  }
+  const out = {};
+  for (const [city, m] of Object.entries(by)) out[city] = [...m].map(([code, it]) => [code, it.name, it.dn, [...it.types], it.qty, it.perKg ? 1 : 0, it.assumed ? 1 : 0,
+    +median(it.effs).toFixed(3), +median(it.prices).toFixed(3), it.promos > it.effs.length / 2 ? 1 : 0, it.stores.size]);
+  return out;
+}
+
+// carry: { [верига]: { date, items: резултат от chainItems } } – за веригите без файл за деня
+export function buildProducts(rows, cities, dict = { proper: {}, common: [] }, carry = {}) {
   const commonW = new Set(dict.common || []); const properW = dict.proper || {};
   const brandOk = w => { const k = (w || '').toLowerCase(); return !!properW[k] || /^[a-z]/i.test(w) || !commonW.has(k); };
   const typeIdx = Object.fromEntries(TYPES.map((t, i) => [t.id, i]));
@@ -98,6 +119,10 @@ export function buildProducts(rows, cities, dict = { proper: {}, common: [] }) {
       it.types.add(r.type);                                   // един артикул може да е в няколко вида
       const sk = k + '|' + r.store; if (seen.has(sk)) continue; seen.add(sk);
       it.effs.push(r.eff); it.prices.push(r.price); if (r.promo) it.promos++; it.stores.add(r.store);
+    }
+    // веригите без файл за деня: последните им артикули (с датата им)
+    for (const [chain, c] of Object.entries(carry)) for (const [code, name, dn, types, qty, perKg, assumed, eff, price, promo, st] of c.items[city] || []) {
+      items.set(chain + '|' + code, { chain, code, name, dn, types: new Set(types), qty, perKg: !!perKg, assumed: !!assumed, effs: [eff], prices: [price], promos: promo, stores: { size: st }, old: c.date });
     }
     // 2) кофи: основен вид + грамаж + масленост
     const buckets = new Map();
@@ -168,6 +193,14 @@ export function buildProducts(rows, cities, dict = { proper: {}, common: [] }) {
       }
       for (const cl of clusters) { const best = [...cl.cnt.entries()].sort((a, b) => b[1] - a[1])[0][0]; for (const k of cl.keys) unionLabel.set(k, best); }
     }
+    // една марка на латиница и на кирилица в различни видове („Nestle“ = „Нестле“, „Mutti“ = „Мути“):
+    // общ етикет – по-честото изписване; само за имена от 4+ букви („Red“ и „Ред“ остават отделно)
+    const fk = s => translit(s.toLowerCase()).replace(/ьо/g, 'о').replace(/[^а-я]/g, '').replace(/(.)\1+/g, '$1');
+    const tot = new Map();
+    for (const [k, lab] of unionLabel) { let n = 0; for (const v of labelCnt.get(k).values()) n += v; tot.set(lab, (tot.get(lab) || 0) + n); }
+    const pick = new Map();
+    for (const [lab, n] of tot) { const f = fk(lab); if (f.length < 4) continue; const cur = pick.get(f); if (!cur || n > tot.get(cur)) pick.set(f, lab); }
+    for (const [k, lab] of unionLabel) { const f = fk(lab); if (f.length >= 4 && pick.get(f) !== lab) unionLabel.set(k, pick.get(f)); }
     const labelOf = (g, c) => {
       if (c.startsWith('фраза:')) return c.slice(6);
       const u = unionLabel.get(g.members[0].tmain + '|' + c); if (u) return u;
@@ -193,7 +226,7 @@ export function buildProducts(rows, cities, dict = { proper: {}, common: [] }) {
       let bi = -1;
       if (b) { const lab = labelOf(g, b); if (!bIdx.has(lab)) { bIdx.set(lab, brands.length); brands.push(lab); } bi = bIdx.get(lab); }
       const types = [...new Set(g.members.flatMap(it => [...it.types]))].map(t => typeIdx[t]).sort((x, y) => x - y);
-      const mem = g.members.map(it => [chainIdx[it.chain], it.code, +median(it.effs).toFixed(2), +median(it.prices).toFixed(2), it.stores.size, it.promos > it.effs.length / 2 ? 1 : 0, it.assumed ? 1 : 0, it.dn === rep.dn ? 0 : it.dn]);
+      const mem = g.members.map(it => [chainIdx[it.chain], it.code, +median(it.effs).toFixed(2), +median(it.prices).toFixed(2), it.stores.size, it.promos > it.effs.length / 2 ? 1 : 0, it.assumed ? 1 : 0, it.dn === rep.dn ? 0 : it.dn, ...(it.old ? [it.old] : [])]);   // [8] = дата на данните, ако веригата не е подала за деня
       mem.sort((x, y) => x[0] - y[0]);
       p.push([types, rep.dn.replace(/\s+/g, ' ').trim(), +rep.qty.toFixed(3), rep.perKg ? 1 : 0, bi, mem]);
     }
