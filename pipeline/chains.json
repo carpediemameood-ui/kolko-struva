@@ -1,0 +1,230 @@
+[
+ {
+  "id": "lidl",
+  "name": "Лидл",
+  "prefix": "Лидл България",
+  "gramsMissing": true
+ },
+ {
+  "id": "kaufland",
+  "name": "Кауфланд",
+  "prefix": "Кауфланд България"
+ },
+ {
+  "id": "billa",
+  "name": "Билла",
+  "prefix": "Билла (Билла България ЕООД)"
+ },
+ {
+  "id": "fantastico",
+  "name": "Фантастико",
+  "prefix": "ФАНТАСТИКО (ФАНТАСТИКО ГРУП ООД)"
+ },
+ {
+  "id": "tmarket",
+  "name": "T Market",
+  "prefix": "T Market (Максима България ЕООД)"
+ },
+ {
+  "id": "cba",
+  "name": "CBA (Бурлекс)",
+  "prefix": "Бурлекс (ЦБА ЕАД)"
+ },
+ {
+  "id": "kome",
+  "name": "Коме СВА",
+  "prefix": "КОМЕ СВА (КОМЕ ООД)"
+ },
+ {
+  "id": "hitmax",
+  "name": "HIT Max",
+  "prefix": "HIT-MAX (ХИТ ХИПЕРМАРКЕТ ЕООД)"
+ },
+ {
+  "id": "ebag",
+  "name": "eBag",
+  "prefix": "eBag (Кънвиниънс АД)",
+  "online": true
+ },
+ {
+  "id": "metro",
+  "name": "Метро",
+  "prefix": "Метро България",
+  "note": "с клиентска карта"
+ },
+ {
+  "id": "lilly-drogerie",
+  "name": "Лили Дрогерие",
+  "prefix": "Lilly Drogerie (Лили Дрогерие ЕООД)",
+  "drogerie": true
+ },
+ {
+  "id": "dm-balgariya",
+  "name": "dm",
+  "prefix": "ДМ България (ДМ България ЕООД)",
+  "drogerie": true
+ },
+ {
+  "id": "minimart",
+  "name": "Минимарт",
+  "prefix": "МИНИМАРТ (БГК АД)"
+ },
+ {
+  "id": "patsoni",
+  "name": "Пацони",
+  "prefix": "ПАЦОНИ (Пацони Маркет ООД)"
+ },
+ {
+  "id": "sibies-market",
+  "name": "Сибиес Маркет",
+  "prefix": "СИБИЕС МАРКЕТ (СИБИЕС ООД)"
+ },
+ {
+  "id": "magazini-dar",
+  "name": "Магазини ДАР",
+  "prefix": "Магазини ДАР (Никон НК ЕООД)"
+ },
+ {
+  "id": "bogat-beden",
+  "name": "Богат Беден",
+  "prefix": "БОГАТ БЕДЕН (КРИД ООД)"
+ },
+ {
+  "id": "bulmag",
+  "name": "BulMag",
+  "prefix": "BulMag (ТРЪНЧЕВ ООД)"
+ },
+ {
+  "id": "avanti",
+  "name": "Аванти",
+  "prefix": "АВАНТИ (АВАНТИ 777 ЕООД)"
+ },
+ {
+  "id": "targovska-veriga-zhanet",
+  "name": "Жанет",
+  "prefix": "ТЪРГОВСКА ВЕРИГА ЖАНЕТ (ЖАНЕТ ООД)"
+ },
+ {
+  "id": "absolyut",
+  "name": "Абсолют+",
+  "prefix": "АБСОЛЮТ + (ГЕОРГИ ВЕНЦИСЛАВОВ - 2005 ЕООД)"
+ },
+ {
+  "id": "kam",
+  "name": "KAM",
+  "prefix": "KAM (КAM 2014 ЕООД)"
+ },
+ {
+  "id": "fantastiko",
+  "name": "Фантастико (ДАР)",
+  "prefix": "ФАНТАСТИКО (ДАР Г.Н.)",
+  "merge": "fantastico"
+ },
+ {
+  "id": "rt-market",
+  "name": "РТ Маркет",
+  "prefix": "РТ Маркет (Русе табак ООД)"
+ },
+ {
+  "id": "supermarketi-leksi",
+  "name": "Супермаркети Лекси",
+  "prefix": "СУПЕРМАРКЕТИ ЛЕКСИ (Алекс трейд 2010 ЕООД)"
+ },
+ {
+  "id": "boycho-ognyanov-1-eood",
+  "name": "Бойчо Огнянов",
+  "prefix": "Бойчо Огнянов 1 ЕООД",
+  "shopNames": true
+ },
+ {
+  "id": "zhizel",
+  "name": "Жизел",
+  "prefix": "ЖИЗЕЛ (ЕЛИНА-М ЕООД)"
+ },
+ {
+  "id": "mikrite",
+  "name": "Микрите",
+  "prefix": "МИКРИТЕ (МИКРИТЕ - М ООД)",
+  "shopNames": true
+ },
+ {
+  "id": "valdi",
+  "name": "Валди",
+  "prefix": "Валди (Ви Скай ЕООД)",
+  "shopNames": true
+ },
+ {
+  "id": "trista",
+  "name": "Триста",
+  "prefix": "ТРИСТА (Премиум 12 ЕООД и Крам Комерс БГ ЕООД)",
+  "shopNames": true
+ },
+ {
+  "id": "supermarket-24-7",
+  "name": "Супермаркет 24-7",
+  "prefix": "СУПЕРМАРКЕТ 24-7 (Супермаркет 24-7 ЕООД)"
+ },
+ {
+  "id": "maks",
+  "name": "Макс",
+  "prefix": "Макс (МАКС ТАНЧЕВИ ООД)"
+ },
+ {
+  "id": "bratya-nedelevi",
+  "name": "Братя Неделеви",
+  "prefix": "БРАТЯ НЕДЕЛЕВИ (БРАТЯ НЕДЕЛЕВИ ЕООД)"
+ },
+ {
+  "id": "hipermarket-zhanet",
+  "name": "Хипермаркет Жанет",
+  "prefix": "Хипермаркет Жанет (Жанет Свиленград ООД)",
+  "merge": "targovska-veriga-zhanet"
+ },
+ {
+  "id": "vilton",
+  "name": "Вилтон",
+  "prefix": "Вилтон (Вилтон - 2 ООД)"
+ },
+ {
+  "id": "b-2006-eood",
+  "name": "Б 2006",
+  "prefix": "Б 2006 ЕООД"
+ },
+ {
+  "id": "bolero",
+  "name": "Болеро",
+  "prefix": "БОЛЕРО (БОЛЕРО ООД)"
+ },
+ {
+  "id": "magazini-bravo",
+  "name": "Магазини Браво",
+  "prefix": "Магазини Браво (ОРБИС ЕООД)"
+ },
+ {
+  "id": "magazini-bilyana",
+  "name": "Магазини Биляна",
+  "prefix": "МАГАЗИНИ БИЛЯНА (ЕРАГОН ООД)"
+ },
+ {
+  "id": "supermarket-vireya",
+  "name": "Супермаркет Вирея",
+  "prefix": "СУПЕРМАРКЕТ ВИРЕЯ (ВИРЕЯ-ЛОМ ООД)"
+ },
+ {
+  "id": "bolero-vip",
+  "name": "Болеро Вип",
+  "prefix": "БОЛЕРО ВИП (БОЛЕРО ВИП ООД)",
+  "merge": "bolero"
+ },
+ {
+  "id": "tarita",
+  "name": "Тарита",
+  "prefix": "ТАРИТА (ТАРИМЕКС ООД)"
+ },
+ {
+  "id": "kulchevi",
+  "name": "Кулчеви",
+  "prefix": "КУЛЧЕВИ (Кулчеви ООД)",
+  "shopNames": true
+ }
+]
